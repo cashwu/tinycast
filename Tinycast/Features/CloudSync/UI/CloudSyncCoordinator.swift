@@ -148,7 +148,7 @@ final class CloudSyncCoordinator {
 
     private func start() {
         guard session == nil, startTask == nil else { return }
-        guard CloudSyncAvailability.isEntitled else {
+        guard CloudSyncAvailability.keepsSyncOn(in: core.settings) else {
             Self.logger.notice("Sync is unavailable: this build has no iCloud entitlement")
             status = .unavailable(.unsignedBuild)
             return

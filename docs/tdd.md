@@ -66,6 +66,7 @@ git diff --check
 - 介面文字有變動時，先執行一次 `./Scripts/sync-strings.sh` 並補齊翻譯，再跑完整驗證。
 - end-to-end 測試（`TinycastEndToEnd` scheme）會操作桌面並搶走焦點，不屬於平常的完整驗證。改到它涵蓋的流程時才跑，執行前先取得使用者同意，做法見 [End-to-end UI tests](testing.md#end-to-end-ui-tests)。
 - 上游沒有執行測試的 CI，所以同步上游後也要在本機跑完整驗證，並確認 `AppCore` 建立 `UpdateCheckStore` 時仍指定 `.development`。原因：測試在 `Tinycast Dev` 內執行，它本來就不會更新，所以測試抓不到這項設定被合併蓋掉。
+- 同步上游後還要確認 `CloudSyncCoordinator.start()` 仍呼叫 `CloudSyncAvailability.keepsSyncOn`，而且上游新增的設定頁都列在 `SettingsSection.tabs`。原因：啟動時的接線沒有測試；`SettingsTab.allCases` 由 `tabs` 推導，漏列的頁不會讓測試失敗。
 - 完整測試出現失敗時，先在沒有修改的版本重跑同一組，分清是原本就有的失敗還是這次造成的，並在回報中列出。
 
 ## 5. 需要使用者配合的驗證
@@ -121,5 +122,5 @@ end
 - 安裝前取得使用者同意，由使用者結束 Tinycast。把 `/Applications/Tinycast.app`、`~/Library/Application Support/com.abueammar.tinycast` 與 `~/Library/Preferences/com.abueammar.tinycast.plist` 備份到 `~/tinycast-backup-<日期>`，舊版 app 不直接刪除。
 - 備份還要包含 `~/.config/tinycast`，以及設定中自訂的筆記與 snippets 資料夾（`defaults read com.abueammar.tinycast` 的 `notesFolder`、`snippetsFolder`）。鑰匙圈中的 API key 不在備份內，讀不到時要重新輸入。
 - 首次安裝前確認 Homebrew 沒有管理 Tinycast（`brew list --cask`）。原因：`brew upgrade` 可能用官方版蓋掉 fork。要移除時由使用者決定，在備份之後、安裝之前執行，不加 `--zap`。
-- iCloud 同步在這個 fork 不能用。原因：它需要上游作者帳號簽發的描述檔，本機憑證拿不到。
+- iCloud 同步在這個 fork 不能用，設定頁已隱藏，之前開著的開關會在啟動時關閉。原因：它需要上游作者帳號簽發的描述檔，本機憑證拿不到。
 - 從官方版換過來時簽章不同，macOS 會要求重新授權輔助使用等權限，也可能詢問是否允許存取鑰匙圈。

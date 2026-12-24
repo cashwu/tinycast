@@ -106,7 +106,7 @@ enum SettingsSearchCatalog {
     // Pane order, then section order within a pane, so this reads as a table of contents.
 
     static let entries: [SettingsSearchEntry] =
-        general + iCloudSync + applications + systemSettings + systemActions + commands + quicklinks
+        general + applications + systemSettings + systemActions + commands + quicklinks
         + appleShortcuts + fallbacks + widgets + clipboard + permissions + snippets + fileSearch
         + windowManagement
         + navigation + notes + calendar + emoji + ai + quickActions + dictation + extensions
@@ -672,6 +672,7 @@ enum SettingsSearchCatalog {
             keywords: ["dictation", "recording", "privacy", "grant"])
     ]
 
+    /// Left out of `entries`: this fork hides the pane. Kept so upstream merges stay clean.
     private static let iCloudSync: [SettingsSearchEntry] = [
         .init(pane: .iCloudSync, keywords: ["icloud", "sync", "cloud", "cloudkit", "other macs"]),
         .init(.iCloudSyncSwitch, "Sync with iCloud", keywords: ["turn on", "enable", "sync"]),

@@ -4,6 +4,10 @@ enum SettingsTab: CaseIterable, Identifiable {
         fallbacks, widgets, clipboard, snippets, fileSearch, windowManagement, navigation, notes, calendar,
         emoji,
         dictation, ai, quickActions, extensions, permissions, backup, about
+
+    /// Only the sidebar's panes, so links and lookups skip iCloud Sync, which this fork can't run.
+    static let allCases: [SettingsTab] = SettingsSection.allCases.flatMap(\.tabs)
+
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -139,7 +143,7 @@ enum SettingsSection: CaseIterable, Identifiable {
 
     var tabs: [SettingsTab] {
         switch self {
-        case .general: return [.general, .iCloudSync, .permissions]
+        case .general: return [.general, .permissions]
         case .launcher:
             return [
                 .applications, .systemSettings, .systemActions, .commands, .quicklinks,

@@ -49,6 +49,7 @@ tinycast/
 - 以 `git merge --no-ff --no-commit <tag>` 合併，執行 tdd.md 的完整驗證並回報後，再取得同意 commit。合併獨立成一個 commit，不和功能修改混在一起，也不改寫已 push 的歷史，這樣出問題時能分清是上游還是自己的修改。
 - 本文件和上游衝突時保留 fork 的版本，再看上游這次改了什麼；影響程式正確性的新規則補進「不可違反的設計約束」。
 - 保持自動更新停用（`AppCore` 建立 `UpdateCheckStore` 時指定 `.development`），不改更新功能的其他程式碼；介面上的更新入口依 `updatesItself` 隱藏，並從設定搜尋移除。原因：更新來源是上游的正式版，安裝後會蓋掉這個 fork 的功能；要更新就合併上游後重新建置。
+- 保持 iCloud 同步停用：沒有 iCloud 權限的建置會在啟動時關閉開關（`CloudSyncAvailability.keepsSyncOn`），`SettingsSection.tabs` 與設定搜尋的 `entries` 不列出 iCloud Sync 頁。`Features/CloudSync/` 與各功能的 `SyncSource` 保留不刪。原因：本機憑證拿不到 iCloud 權限；這些程式碼上游常改，刪掉後每次合併都會衝突。
 - 衝突牽涉行為取捨時，說明兩邊的差異並由使用者決定。
 
 ## 開發流程

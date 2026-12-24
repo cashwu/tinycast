@@ -8,6 +8,13 @@ enum CloudSyncAvailability {
         (entitlement("com.apple.developer.icloud-services") as? [String])?.contains("CloudKit") == true
     }
 
+    /// Without the entitlement the pane is hidden, so a switch left on could never be turned off.
+    @MainActor
+    static func keepsSyncOn(in settings: AppSettings, isEntitled: Bool = isEntitled) -> Bool {
+        if !isEntitled, settings.iCloudSyncEnabled { settings.iCloudSyncEnabled = false }
+        return isEntitled
+    }
+
     static var container: CKContainer {
         CKContainer(identifier: "iCloud." + (Bundle.main.bundleIdentifier ?? "com.abueammar.tinycast"))
     }
