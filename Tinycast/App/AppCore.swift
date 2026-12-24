@@ -50,7 +50,8 @@ final class AppCore {
     let regionNumberFormat = RegionNumberFormatMonitor()
     let calendarStore: CalendarStore
     let meetingClock = MeetingClock()
-    let updateChecker = UpdateCheckStore()
+    /// Never updates in this fork: an upstream release would replace this build.
+    let updateChecker = UpdateCheckStore(channel: .development)
     let supportReminders: SupportReminderStore
     let emojiIndex = EmojiIndex()
     let frequentEmoji = FrequentEmojiStore()
