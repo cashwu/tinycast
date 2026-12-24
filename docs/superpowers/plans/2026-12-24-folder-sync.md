@@ -56,10 +56,10 @@
     - [ ] `FolderSyncFolder`：讀寫同步資料夾，監看留給 T5
     - [ ] `FolderSyncSource`：包裝沿用的上游來源，並提供 R6 的實際判斷條件
     - [ ] `AliasSyncSource`、`HotKeySyncSource`：別名、快捷鍵與衝突
-    - [ ] `FolderSyncSession`：加入、記錄本機變更、合併、套用、發布與暫停
+    - [ ] `FolderSyncSession`：加入、記錄本機變更、合併、套用、發布與暫停。恢復加入前被刪除的項目時沿用刪除記號的種類，而且只恢復一次（R7、E50）
   - 介面變更：只有新增，放在 `Features/FolderSync/Service/`；`QuicklinkSyncSource.sameName` 改為同模組可用
   - 依賴：T3
-  - 驗收：R1～R14、R16～R21；E1～E17、E19、E21～E26、E28、E29、E31～E49。快捷鍵衝突的 HUD 與列表由 T5、T6 負責
+  - 驗收：R1～R14、R16～R21；E1～E17、E19、E21～E26、E28、E29、E31～E50。快捷鍵衝突的 HUD 與列表由 T5、T6 負責
   - 驗證層級：整合測試。測試中建立三台 Mac，各有獨立的真實 store、來源與本機狀態，共用一個真實的暫存資料夾；以延後複製檔案模擬離線與下載到一半，不使用假的來源。快捷鍵使用真實的 `HotKeyManager`，不向系統註冊
 
 - [ ] **T5** 接上 app：生命週期、時機與設定值
