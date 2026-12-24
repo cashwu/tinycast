@@ -55,8 +55,6 @@ extension DesktopTests {
                     try app.buttons["Next"].requireVisible()
                     primary.click()
                 }
-                try app.staticTexts["Import from Raycast"].requireVisible()
-                skip.click()
                 try app.buttons["Get Started"].requireVisible()
                 primary.click()
                 try desktop.search().requireText("")

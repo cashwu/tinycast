@@ -107,7 +107,7 @@ struct OnboardingView: View {
             Divider()
             HStack(spacing: Theme.Spacing.xl) {
                 HStack {
-                    if let previous = Step(rawValue: model.step.rawValue - 1) {
+                    if let previous = model.step.previous {
                         footerButton(String(localized: "Back"), symbol: "chevron.left") {
                             model.step = previous
                         }
@@ -200,7 +200,7 @@ struct OnboardingView: View {
     }
 
     private func advance() {
-        if let next = Step(rawValue: model.step.rawValue + 1) { model.step = next }
+        if let next = model.step.next { model.step = next }
     }
 
     private struct PageTransition: Transition {

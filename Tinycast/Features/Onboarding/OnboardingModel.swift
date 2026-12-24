@@ -6,6 +6,12 @@ import Observation
 final class OnboardingModel {
     enum Step: Int, CaseIterable {
         case welcome, accessibility, importData, ready
+
+        /// The pages shown, in order. This fork leaves `importData` out.
+        static let allCases: [Step] = [.welcome, .accessibility, .ready]
+
+        var previous: Step? { Self.allCases.last { $0.rawValue < rawValue } }
+        var next: Step? { Self.allCases.first { $0.rawValue > rawValue } }
     }
 
     enum ImportStatus {

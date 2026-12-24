@@ -2,6 +2,9 @@ import AppKit
 import SwiftUI
 
 struct BackupSettingsView: View {
+    /// Off in this fork, which never imports from Raycast. Kept so upstream merges stay clean.
+    private static let offersRaycastImport = false
+
     @Environment(AppCore.self) private var core
     @Environment(SettingsNavigationState.self) private var navigation
     @Environment(MainAppLink.self) private var mainApp
@@ -119,42 +122,44 @@ struct BackupSettingsView: View {
                 SettingsSectionHeader(.backupImport)
             }
 
-            Section {
-                LabeledContent {
-                    Button("Choose…") { chooseRaycastFile() }.disabled(importing)
-                } label: {
-                    SettingsRowTitle(.backupImportFromRaycast, "Raycast Export")
-                    Text(raycastFileSubtitle)
-                }
-                LabeledContent {
-                    RevealableSecureField(
-                        title: String(localized: "Passphrase"), text: $passphrase,
-                        prompt: Text("Export password")
-                    )
-                    .labelsHidden()
-                    .textFieldStyle(.roundedBorder)
-                    // LabeledContent right-aligns its value text, caret and all; a field reads left.
-                    .multilineTextAlignment(.leading)
-                    .frame(width: 160)
-                    .onSubmit(runRaycastImport)
-                } label: {
-                    Text("Passphrase")
-                }
-                RaycastImportSelection(selection: $selection)
-                conflictNotice
-                LabeledContent {
-                    if importing {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Button("Import") { runRaycastImport() }
-                            .disabled(!isRaycastExport || passphrase.isEmpty || selection.isEmpty)
+            if Self.offersRaycastImport {
+                Section {
+                    LabeledContent {
+                        Button("Choose…") { chooseRaycastFile() }.disabled(importing)
+                    } label: {
+                        SettingsRowTitle(.backupImportFromRaycast, "Raycast Export")
+                        Text(raycastFileSubtitle)
                     }
-                } label: {
-                    Text("Import")
+                    LabeledContent {
+                        RevealableSecureField(
+                            title: String(localized: "Passphrase"), text: $passphrase,
+                            prompt: Text("Export password")
+                        )
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        // LabeledContent right-aligns its value text, caret and all; a field reads left.
+                        .multilineTextAlignment(.leading)
+                        .frame(width: 160)
+                        .onSubmit(runRaycastImport)
+                    } label: {
+                        Text("Passphrase")
+                    }
+                    RaycastImportSelection(selection: $selection)
+                    conflictNotice
+                    LabeledContent {
+                        if importing {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Button("Import") { runRaycastImport() }
+                                .disabled(!isRaycastExport || passphrase.isEmpty || selection.isEmpty)
+                        }
+                    } label: {
+                        Text("Import")
+                    }
+                    if let status { statusRow(status) }
+                } header: {
+                    SettingsSectionHeader(.backupImportFromRaycast)
                 }
-                if let status { statusRow(status) }
-            } header: {
-                SettingsSectionHeader(.backupImportFromRaycast)
             }
 
             Section {
