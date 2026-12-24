@@ -22,7 +22,7 @@ struct AboutView: View {
                         .padding(.vertical, Theme.Spacing.lg)
                 }
                 .settingsAnchor(.aboutAbout)
-                updates
+                if mainApp.status.updates.updatesItself { updates }
                 links
                 support
             }

@@ -94,17 +94,25 @@ git diff --check
 | 項目 | 格式 | 範例 |
 |---|---|---|
 | 版本號 | 已合併的最新上游正式版 | `0.23.0` |
-| build 號 | 建置日期 | `20261224` |
+| build 號 | `<上游 build 號>.<建置日期>` | `160.20261224` |
 | git tag | `cash-<版本號>-<建置日期>` | `cash-0.23.0-20261224` |
 
-同一天的第二版起，build 號與 tag 都在最後加上 `.2`、`.3`。
+同一天的第二版起，build 號與 tag 都在最後加上 `.2`、`.3`，例如 `160.20261224.2`。設定的「關於」頁會顯示 `Version 0.23.0 (160.20261224)`，看到日期就是 fork 的版本；官方版只有 `160`。
 
-建置（fish）：
+上游 build 號是該版本正式版發布流程的執行編號。
+
+建置（fish）。同一天的第二版起，把 `set suffix` 改成 `.2`、`.3`：
 
 ```fish
 set app_version (git tag --merged HEAD | string match -rg '^v(\d+\.\d+\.\d+)$' | sort -V | tail -1)
-xcodebuild build -project Tinycast.xcodeproj -scheme Tinycast -configuration Release -destination "platform=macOS,arch=arm64" -derivedDataPath build/Release -xcconfig Config/Local.xcconfig MARKETING_VERSION=$app_version CURRENT_PROJECT_VERSION=(date +%Y%m%d) -quiet
-codesign --verify --deep --strict build/Release/Build/Products/Release/Tinycast.app
+set upstream_build (gh run list -R abue-ammar/tinycast -w release.yml -L 100 --json number,displayTitle,conclusion -q ".[] | select(.conclusion == \"success\" and (.displayTitle | startswith(\"Tinycast $app_version · stable\"))) | .number" | head -1)
+set suffix ''
+if string match -rq '^\d+$' -- "$upstream_build"
+    xcodebuild build -project Tinycast.xcodeproj -scheme Tinycast -configuration Release -destination "platform=macOS,arch=arm64" -derivedDataPath build/Release -xcconfig Config/Local.xcconfig MARKETING_VERSION=$app_version CURRENT_PROJECT_VERSION=$upstream_build.(date +%Y%m%d)$suffix -quiet
+    and codesign --verify --deep --strict build/Release/Build/Products/Release/Tinycast.app
+else
+    echo '查不到上游 build 號，沒有建置'
+end
 ```
 
 - 版本號以參數傳入，不寫進專案檔。原因：專案檔的版本固定是 `0.1.0`，改了會增加合併衝突。

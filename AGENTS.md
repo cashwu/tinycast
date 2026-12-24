@@ -48,7 +48,7 @@ tinycast/
 - 只在使用者要求時同步，對象是上游最新的正式版 tag（`vX.Y.Z`），不是上游的 `main` 或 beta。原因：正式版比較穩定，合併次數也比較少。上游的 remote 名稱是 `upstream`（`https://github.com/abue-ammar/tinycast.git`），不存在時先取得使用者同意再加入。
 - 以 `git merge --no-ff --no-commit <tag>` 合併，執行 tdd.md 的完整驗證並回報後，再取得同意 commit。合併獨立成一個 commit，不和功能修改混在一起，也不改寫已 push 的歷史，這樣出問題時能分清是上游還是自己的修改。
 - 本文件和上游衝突時保留 fork 的版本，再看上游這次改了什麼；影響程式正確性的新規則補進「不可違反的設計約束」。
-- 保持自動更新停用（`AppCore` 建立 `UpdateCheckStore` 時指定 `.development`），不改更新功能的其他程式碼。原因：更新來源是上游的正式版，安裝後會蓋掉這個 fork 的功能；要更新就合併上游後重新建置。
+- 保持自動更新停用（`AppCore` 建立 `UpdateCheckStore` 時指定 `.development`），不改更新功能的其他程式碼；介面上的更新入口依 `updatesItself` 隱藏，並從設定搜尋移除。原因：更新來源是上游的正式版，安裝後會蓋掉這個 fork 的功能；要更新就合併上游後重新建置。
 - 衝突牽涉行為取捨時，說明兩邊的差異並由使用者決定。
 
 ## 開發流程

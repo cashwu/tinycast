@@ -210,14 +210,14 @@ struct RootPaletteView: View {
         let appName = Bundle.main.appDisplayName
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         let title = version.map { "\(appName) v\($0)" } ?? appName
+        let checkForUpdates = PopoverMenuItem(
+            title: String(localized: "Check for Updates"), systemImage: "arrow.down.circle"
+        ) {
+            core.updateCoordinator.checkForUpdates()
+        }
         return PopoverMenuContent(
             header: title,
-            items: [
-                PopoverMenuItem(
-                    title: String(localized: "Check for Updates"), systemImage: "arrow.down.circle"
-                ) {
-                    core.updateCoordinator.checkForUpdates()
-                },
+            items: (core.updateCoordinator.updatesItself ? [checkForUpdates] : []) + [
                 PopoverMenuItem(
                     title: String(localized: "Changelog"),
                     systemImage: "clock.arrow.trianglehead.2.counterclockwise.rotate.90"
