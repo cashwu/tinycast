@@ -88,12 +88,13 @@ enum ExecutableLocator {
             exit.wait()
             watchdog.cancel()
             guard process.terminationStatus == 0 else { return nil }
-            // Startup and logout files can print on either side of the lookup's answer.
+            // Startup and logout files can print around the answer, even on its own line: a cursor-shape
+            // sequence ends in no newline.
             let path =
                 String(decoding: data, as: UTF8.self)
                 .split(whereSeparator: \.isNewline)
-                .last { $0.hasPrefix(answerMarker) }?
-                .dropFirst(answerMarker.count)
+                .last { $0.contains(answerMarker) }?
+                .components(separatedBy: answerMarker).last?
                 .trimmingCharacters(in: .whitespaces) ?? ""
             return path.hasPrefix("/") ? path : nil
         }.value
