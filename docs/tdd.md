@@ -120,7 +120,7 @@ end
 - 從已 commit、沒有未提交修改的狀態建置，安裝後在該 commit 打附註 tag（`git tag -a`）。原因：tag 要能對應到實際安裝的程式碼。
 - tag 不用 `v` 開頭。原因：`vX.Y.Z` 保留給上游，同步和每日檢查都靠它判斷版本。push tag 和 `git push` 一樣，要先取得使用者同意。
 - 安裝前取得使用者同意，由使用者結束 Tinycast。把 `/Applications/Tinycast.app`、`~/Library/Application Support/com.abueammar.tinycast` 與 `~/Library/Preferences/com.abueammar.tinycast.plist` 備份到 `~/tinycast-backup-<日期>`，舊版 app 不直接刪除。
-- 備份還要包含 `~/.config/tinycast`，以及設定中自訂的筆記與 snippets 資料夾（`defaults read com.abueammar.tinycast` 的 `notesFolder`、`snippetsFolder`）。鑰匙圈中的 API key 不在備份內，讀不到時要重新輸入。
+- 備份還要包含 `~/.config/tinycast` 的內容（它可能是指向同步資料夾的 symlink，要複製目標中的檔案，不能只複製連結），以及設定中自訂的筆記與 snippets 資料夾（`defaults read com.abueammar.tinycast` 的 `notesFolder`、`snippetsFolder`）。鑰匙圈中的 API key 不在備份內，讀不到時要重新輸入。
 - 首次安裝前確認 Homebrew 沒有管理 Tinycast（`brew list --cask`）。原因：`brew upgrade` 可能用官方版蓋掉 fork。要移除時由使用者決定，在備份之後、安裝之前執行，不加 `--zap`。
 - iCloud 同步在這個 fork 不能用，設定頁已隱藏，之前開著的開關會在啟動時關閉。原因：它需要上游作者帳號簽發的描述檔，本機憑證拿不到。
 - 從官方版換過來時簽章不同，macOS 會要求重新授權輔助使用等權限，也可能詢問是否允許存取鑰匙圈。

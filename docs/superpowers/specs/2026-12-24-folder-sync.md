@@ -1,6 +1,6 @@
 # 資料夾同步：設計
 
-狀態：使用者已同意（2026-12-25），實作中，進度見 task 文件。task 見 [2026-12-24-folder-sync.md](../plans/2026-12-24-folder-sync.md)，術語見 [glossary.md](glossary.md)。
+狀態：使用者已同意（2026-12-25），已完成。task 見 [2026-12-24-folder-sync.md](../plans/archive/2026-12-24-folder-sync.md)，術語見 [glossary.md](glossary.md)。
 
 ## 目標
 
