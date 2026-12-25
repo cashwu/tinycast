@@ -242,7 +242,9 @@ extension FolderSyncSuite {
             try await quiet(macs.b)
             try macs.b.addLink("Wiki")
             macs.b.choose(nil)
-            try await eventually { macs.b.coordinator?.status == nil && macs.b.store.state.folder == nil }
+            // Forgotten only once the last edit is published.
+            try await eventually { macs.b.store.state.joined.isEmpty }
+            #expect(macs.b.coordinator?.status == nil)
             #expect(try macs.shared.document(of: macs.b).items.count == 2)
             #expect(try FileManager.default.contentsOfDirectory(atPath: macs.shared.files.path).count == 3)
             let file = try Data(contentsOf: macs.shared.file(of: macs.b))
@@ -285,6 +287,81 @@ extension FolderSyncSuite {
             try await eventually { try macs.shared.document(of: macs.b).items.count == 2 }
             try await eventually { macs.b.store.state.entries.isEmpty }
             #expect(macs.b.syncs == syncs)
+        }
+
+        @Test("R9: once another folder is chosen, nothing about the old one is shown while it is left")
+        func theOldFoldersStatusIsNotShown() async throws {
+            let macs = try await jira()
+            let id = try #require(macs.b.quicklinks.quicklinks.first).id
+            macs.b.hotKeys.setBinding(FolderSyncMac.command(2), for: .app(bundleID: "com.example.app"))
+            macs.a.bind(id, to: 2)
+            await macs.a.sync()
+            let editing = watchQuicklinks(of: macs.b)
+            macs.b.start()
+            try await quiet(macs.b)
+            let coordinator = try #require(macs.b.coordinator)
+            #expect(coordinator.status != nil)
+            #expect(coordinator.conflicts.count == 1)
+
+            // Chosen in the middle of a sync of the old folder; what follows is that sync, then leaving.
+            let other = try SharedFolder()
+            let source = try #require(editing.value)
+            var stale = 0
+            var snapshots = 0
+            for index in source.count + 1...source.count + 9 {
+                source.beforeSnapshot[index] = {
+                    snapshots += 1
+                    if coordinator.status != nil || !coordinator.conflicts.isEmpty { stale += 1 }
+                }
+            }
+            source.beforeSnapshot[source.count] = { macs.b.choose(other.url) }
+            macs.b.wakeCenter.post(name: NSWorkspace.didWakeNotification, object: nil)
+            try await eventually { macs.b.store.state.folder == other.url.path }
+            #expect(snapshots >= 2)
+            #expect(stale == 0)
+            try await quiet(macs.b)
+            #expect(coordinator.status != nil)
+        }
+
+        @Test("Another folder chosen while a relaunch joins does not bring the old conflicts back")
+        func theOldFoldersConflictsStayAwayWhileJoining() async throws {
+            let macs = try await jira()
+            let id = try #require(macs.b.quicklinks.quicklinks.first).id
+            macs.b.hotKeys.setBinding(FolderSyncMac.command(2), for: .app(bundleID: "com.example.app"))
+            macs.a.bind(id, to: 2)
+            await macs.a.sync()
+            macs.b.start()
+            try await eventually { macs.b.messages.count == 1 }
+            try await quiet(macs.b)
+            await macs.b.relaunch()
+            let other = try SharedFolder()
+            // How many conflicts were listed at each look at the old folder after the choice.
+            var seen: [Int] = []
+            var chosen = false
+            macs.b.wrap = { source in
+                guard source.id == .quicklinks else { return source }
+                let wrapped = EditingSource(source)
+                for index in 0...9 {
+                    wrapped.beforeSnapshot[index] = {
+                        if chosen, macs.b.store.state.folder != other.url.path {
+                            seen.append(macs.b.coordinator?.conflicts.count ?? -1)
+                        }
+                    }
+                }
+                if !chosen {
+                    Task { @MainActor in
+                        guard !chosen else { return }
+                        chosen = true
+                        macs.b.choose(other.url)
+                    }
+                }
+                return wrapped
+            }
+            macs.b.launch()
+            try await eventually { macs.b.store.state.folder == other.url.path }
+            try await quiet(macs.b)
+            #expect(!seen.isEmpty)
+            #expect(seen.allSatisfy { $0 == 0 })
         }
 
         @Test("R9: a folder chosen and dropped again while leaving another is never written to")
@@ -348,6 +425,7 @@ extension FolderSyncSuite {
             let id = try #require(macs.b.quicklinks.quicklinks.first).id
             let app = HotKeyAction.app(bundleID: "com.example.app")
             macs.b.hotKeys.setBinding(FolderSyncMac.command(2), for: app)
+            macs.b.hotKeys.displayName = { $0 == app ? "Mail" : "Jira" }
             macs.b.start()
             try await quiet(macs.b)
             #expect(macs.b.messages.isEmpty)
@@ -360,7 +438,9 @@ extension FolderSyncSuite {
             #expect(macs.b.coordinator?.conflicts == [conflict])
             #expect(macs.b.messages.count == 1)
             let message = try #require(macs.b.messages.first)
-            for part in ["⌘2", "com.example.app"] { #expect(message.contains(part)) }
+            #expect(message == "“Jira” can't use ⌘2: it conflicts with Mail")
+            // Settings lists the same.
+            #expect(macs.b.coordinator?.conflictMessages == [message])
 
             try await quiet(macs.b)
             let state = try Data(contentsOf: macs.b.stateFile)
@@ -397,7 +477,12 @@ extension FolderSyncSuite {
             try await eventually { macs.b.coordinator?.conflicts.count == 2 }
             #expect(macs.b.messages.count == 1)
             let message = try #require(macs.b.messages.first)
-            for name in ["com.example.one", "com.example.two"] { #expect(!message.contains(name)) }
+            let listed = try #require(macs.b.coordinator?.conflictMessages)
+            #expect(listed.count == 2)
+            for name in ["com.example.one", "com.example.two"] {
+                #expect(!message.contains(name))
+                #expect(listed.contains { $0.contains(name) })
+            }
 
             macs.b.choose(nil)
             try await eventually { macs.b.coordinator?.status == nil }
@@ -452,10 +537,27 @@ extension FolderSyncSuite {
             await macs.b.relaunch()
             let away = macs.shared.url.appendingPathExtension("away")
             try FileManager.default.moveItem(at: macs.shared.url, to: away)
+            let editing = watchQuicklinks(of: macs.b)
             macs.b.launch()
             try await eventually { macs.b.coordinator?.status == .paused }
+            // It still holds, so Settings goes on listing it.
+            #expect(macs.b.coordinator?.conflicts.map(\.action) == [.quicklink(id: id)])
+            // Also after another folder was chosen and dropped again during a sync.
+            try await quiet(macs.b)
+            let source = try #require(editing.value)
+            source.beforeSnapshot[source.count] = {
+                macs.b.choose(macs.shared.url)
+                macs.b.choose(macs.b.folder)
+            }
+            macs.b.wakeCenter.post(name: NSWorkspace.didWakeNotification, object: nil)
+            try await eventually { source.beforeSnapshot.isEmpty }
+            try await eventually { macs.b.coordinator?.status == .paused }
+            try await quiet(macs.b)
+            #expect(macs.b.coordinator?.conflicts.map(\.action) == [.quicklink(id: id)])
             try FileManager.default.moveItem(at: away, to: macs.shared.url)
-            try await eventually { macs.b.coordinator?.conflicts.count == 1 }
+            try await eventually { macs.b.coordinator?.status != .paused }
+            try await quiet(macs.b)
+            #expect(macs.b.coordinator?.conflicts.count == 1)
             try await quiet(macs.b)
             #expect(macs.b.messages.count == 1)
         }

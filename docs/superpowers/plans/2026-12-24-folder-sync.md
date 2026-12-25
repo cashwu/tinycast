@@ -73,15 +73,16 @@
   - 驗收：R9、R11、R15、R17 的 HUD、R20、R22；E17、E18、E20、E27、E30、E42、E47
   - 驗證層級：整合測試，使用真實的監看與暫存資料夾；`AppCore` 的接線由 T7 實機驗證
 
-- [ ] **T6** 設定頁的 Folder Sync 區段
-  - 狀態：未開始；必要
+- [x] **T6** 設定頁的 Folder Sync 區段
+  - 狀態：已完成；必要
   - 範圍：
-    - [ ] `MainAppStatus` 加入狀態並由 `SettingsProcessController` 填入，備份頁加入區段與設定搜尋項目
-    - [ ] 補齊所有語言的翻譯
+    - [x] `MainAppStatus` 加入狀態並由 `SettingsProcessController` 填入，備份頁加入區段與設定搜尋項目
+    - [x] 補齊所有語言的翻譯
   - 介面變更：設計文件「模組與介面變更」中的 `MainAppStatus`、`SettingsProcessController`、`BackupSettingsView`、`SettingsAnchor`、`SettingsSearchCatalog`
   - 依賴：T5
   - 驗收：設計文件「介面」一節；E8、E24、E43、E46 的提示與列表，以及選到不能寫入的資料夾；兩個 Node 檢查腳本通過
   - 驗證層級：單元測試（狀態與搜尋）；實機檢查畫面，並確認 coordinator 的狀態會傳到設定視窗
+  - 實機結果（2026-12-25，macOS 27.3，Debug 建置的 Tinycast Dev，由 Claude 操作）：選擇資料夾、拒絕不能讀寫的資料夾、已同步、資料夾找不到後恢復、無法寫入後恢復、有較新的 Mac、快捷鍵衝突列表、更換資料夾與停止同步，狀態都會傳到設定視窗，顯示符合設計文件；設定搜尋找得到這個區段，德文版面沒有截斷
 
 - [ ] **T7** 多台 Mac 實機驗收
   - 狀態：未開始；必要，需要使用者配合

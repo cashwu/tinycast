@@ -31058,6 +31058,58 @@
         }
       }
     },
+    "Change…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändern …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "변경…"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改…"
+          }
+        }
+      }
+    },
     "Changelog" : {
       "localizations" : {
         "de" : {
@@ -33292,6 +33344,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选取包含 Raycast 脚本命令的文件夹。"
+          }
+        }
+      }
+    },
+    "Choose a folder that another app syncs between your Macs." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle einen Ordner aus, den eine andere App zwischen deinen Macs synchronisiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una carpeta que otra app sincronice entre tus Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un dossier qu’une autre app synchronise entre vos Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのアプリがMac間で同期しているフォルダを選択します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 앱이 Mac 간에 동기화하는 폴더를 선택하십시오."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha uma pasta que outro app sincronize entre seus Macs."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите папку, которую другое приложение синхронизирует между вашими Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选取由其他 App 在你的多台 Mac 之间同步的文件夹。"
           }
         }
       }
@@ -58290,6 +58394,58 @@
         }
       }
     },
+    "Folder Sync" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordnersynchronisierung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronización por carpeta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisation par dossier"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダ同期"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더 동기화"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronização por pasta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Синхронизация через папку"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹同步"
+          }
+        }
+      }
+    },
     "Folders" : {
       "localizations" : {
         "de" : {
@@ -68547,6 +68703,58 @@
         }
       }
     },
+    "Keeps quicklinks and custom quick actions with their aliases and shortcuts, AI commands, favorites and fallbacks the same on your Macs. Another app has to sync the folder, and the files in it aren't encrypted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hält Quicklinks und eigene Schnellaktionen samt Aliassen und Kurzbefehlen, KI-Befehle, Favoriten und Suchaktionen auf deinen Macs gleich. Eine andere App muss den Ordner synchronisieren, und die Dateien darin sind nicht verschlüsselt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantiene iguales en tus Mac los enlaces rápidos y las acciones rápidas personalizadas con sus alias y atajos, los comandos de IA, los favoritos y las acciones de búsqueda. Otra app debe sincronizar la carpeta, y sus archivos no están cifrados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garde identiques sur vos Mac les liens rapides et les actions rapides personnalisées avec leurs alias et raccourcis, les commandes IA, les favoris et les actions de recherche. Une autre app doit synchroniser le dossier, et ses fichiers ne sont pas chiffrés."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クイックリンクとカスタムクイックアクション（エイリアスとショートカットを含む）、AIコマンド、よく使う項目、検索アクションをすべてのMacで同じ内容に保ちます。フォルダの同期には別のアプリが必要です。フォルダ内のファイルは暗号化されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "빠른 링크와 사용자 지정 빠른 동작(별칭 및 단축키 포함), AI 명령, 즐겨찾기, 검색 동작을 모든 Mac에서 동일하게 유지합니다. 폴더는 다른 앱이 동기화해야 하며, 폴더 안의 파일은 암호화되지 않습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantém iguais em seus Macs os links rápidos e as ações rápidas personalizadas com seus apelidos e atalhos, os comandos de IA, os favoritos e as ações de busca. Outro app precisa sincronizar a pasta, e os arquivos nela não são criptografados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поддерживает одинаковыми на ваших Mac быстрые ссылки и свои быстрые действия с их псевдонимами и сочетаниями клавиш, команды ИИ, избранное и действия поиска. Папку должно синхронизировать другое приложение, а файлы в ней не шифруются."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让快速链接和自定义快速操作（及其别名和快捷键）、AI 命令、个人收藏和搜索操作在你的多台 Mac 上保持一致。文件夹需由其他 App 同步，其中的文件未加密。"
+          }
+        }
+      }
+    },
     "Keeps your Mac awake" : {
       "localizations" : {
         "de" : {
@@ -69278,6 +69486,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更大"
+          }
+        }
+      }
+    },
+    "Last synced %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt synchronisiert %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última sincronización %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière synchronisation %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最終同期：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마지막 동기화: %@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última sincronização %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последняя синхронизация: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次同步：%@"
           }
         }
       }
@@ -114759,6 +115019,58 @@
         }
       }
     },
+    "Stop Syncing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisierung stoppen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar de sincronizar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter la synchronisation"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期を停止"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동기화 중지"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parar de sincronizar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остановить синхронизацию"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止同步"
+          }
+        }
+      }
+    },
     "Stop and insert the text  ↵" : {
       "localizations" : {
         "de" : {
@@ -120202,6 +120514,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "扩展及其数据会移到废纸篓。其设置和快捷键会被删除。"
+          }
+        }
+      }
+    },
+    "The folder can't be found. Syncing resumes once it's back." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner wurde nicht gefunden. Die Synchronisierung wird fortgesetzt, sobald er wieder da ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encuentra la carpeta. La sincronización se reanudará cuando vuelva a estar disponible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier est introuvable. La synchronisation reprendra dès son retour."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダが見つかりません。元に戻ると同期が再開されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더를 찾을 수 없습니다. 폴더가 돌아오면 동기화가 재개됩니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pasta não foi encontrada. A sincronização será retomada quando ela voltar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка не найдена. Синхронизация возобновится, когда папка снова появится."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到该文件夹。文件夹恢复后将继续同步。"
           }
         }
       }
@@ -127492,6 +127856,110 @@
         }
       }
     },
+    "Tinycast can't read or write the folder or its own data. It will try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast kann den Ordner oder seine eigenen Daten nicht lesen oder schreiben. Es wird erneut versucht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast no puede leer o escribir en la carpeta o en sus propios datos. Lo intentará de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast ne peut pas lire ou modifier le dossier ou ses propres données. Une nouvelle tentative aura lieu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycastがフォルダまたは自身のデータを読み書きできません。あとで再試行します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast가 폴더 또는 자체 데이터를 읽거나 쓸 수 없습니다. 다시 시도합니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Tinycast não consegue ler ou gravar na pasta ou nos próprios dados. Ele tentará novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast не может прочитать или записать папку либо собственные данные. Попытка будет повторена."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast 无法读写该文件夹或自身的数据，稍后将重试。"
+          }
+        }
+      }
+    },
+    "Tinycast can't read and write files in “%@”. Choose another folder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast kann in „%@“ keine Dateien lesen und schreiben. Wähle einen anderen Ordner aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast no puede leer y escribir archivos en “%@”. Elige otra carpeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast ne peut pas lire et écrire des fichiers dans « %@ ». Choisissez un autre dossier."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycastは「%@」内のファイルを読み書きできません。別のフォルダを選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast가 ‘%@’에서 파일을 읽고 쓸 수 없습니다. 다른 폴더를 선택하십시오."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Tinycast não consegue ler e gravar arquivos em “%@”. Escolha outra pasta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast не может читать и записывать файлы в «%@». Выберите другую папку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinycast 无法读写“%@”中的文件。请选取其他文件夹。"
+          }
+        }
+      }
+    },
     "Tinycast can’t open this link" : {
       "localizations" : {
         "de" : {
@@ -134322,6 +134790,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更新已就绪"
+          }
+        }
+      }
+    },
+    "Update Tinycast to get changes from %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisiere Tinycast, um Änderungen von %@ zu erhalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiza Tinycast para recibir los cambios de %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettez Tinycast à jour pour recevoir les modifications de %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@の変更を受け取るには、Tinycastをアップデートしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 변경 사항을 받으려면 Tinycast를 업데이트하십시오."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualize o Tinycast para receber as alterações de %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновите Tinycast, чтобы получать изменения с %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请更新 Tinycast 以获取来自 %@ 的更改。"
           }
         }
       }

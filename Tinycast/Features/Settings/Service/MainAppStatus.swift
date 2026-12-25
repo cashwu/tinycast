@@ -21,6 +21,13 @@ struct MainAppStatus: Codable, Equatable, Sendable {
         var otherDevices: [SyncDevice] = []
     }
 
+    struct FolderSync: Codable, Equatable, Sendable {
+        /// Nil while no folder is chosen, or before the first sync.
+        var status: FolderSyncStatus?
+        var isSyncing = false
+        var conflicts: [String] = []
+    }
+
     struct DictationModels: Codable, Equatable, Sendable {
         var installed: Set<DictationModel> = []
         var downloading: DictationModel?
@@ -52,6 +59,7 @@ struct MainAppStatus: Codable, Equatable, Sendable {
     var snippetsNeedAccessibility = false
     var fileIndex: FileIndexer.Status = .off
     var cloudSync = CloudSync()
+    var folderSync = FolderSync()
     var dictationModels = DictationModels()
     var mcpStatuses: [UUID: MCPServerStatus] = [:]
     var mcpAuthentication: [UUID: MCPOAuthManager.Status] = [:]

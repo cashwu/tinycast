@@ -702,7 +702,10 @@ enum SettingsSearchCatalog {
             keywords: ["restore", "choose", "tinycast file"]),
         .init(
             .backupSettingsFile, "Sync settings file",
-            keywords: ["settings.json", "config", "json", "dotfiles", ".config", "edit"])
+            keywords: ["settings.json", "config", "json", "dotfiles", ".config", "edit"]),
+        .init(
+            .backupFolderSync, "Folder Sync",
+            keywords: ["synced folder", "other macs", "synology", "dropbox", "quicklinks", "ai commands"])
     ]
 
     private static let about: [SettingsSearchEntry] = [

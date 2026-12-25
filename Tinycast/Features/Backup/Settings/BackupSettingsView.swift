@@ -178,6 +178,8 @@ struct BackupSettingsView: View {
             } header: {
                 SettingsSectionHeader(.backupSettingsFile)
             }
+
+            FolderSyncSection()
         }
         .formStyle(.grouped)
         .settingsScrollTarget(.backup)

@@ -75,6 +75,11 @@ final class FolderSyncCoordinator {
     /// Joins, leaves or changes the folder to match the setting.
     func applyFolder() {
         guard isReady else { return }
+        if store?.state.folder != chosenFolder?.path {
+            // Leaving the old folder can take long; none of this is about the new one.
+            status = nil
+            conflicts = []
+        }
         run()
     }
 
@@ -118,9 +123,16 @@ final class FolderSyncCoordinator {
         }
         if session == nil, let url = chosenFolder { await join(url, store: store) }
         guard let session else { return }
+        if hotKeySource?.conflicts == nil, store.state.folder == chosenFolder?.path {
+            // Until a sync weighs them again, those from before a relaunch hold.
+            conflicts = store.state.announcedConflicts
+                .sorted { $0.action.defaultsKey < $1.action.defaultsKey }
+        }
         isSyncing = true
         let result = await session.sync()
         isSyncing = false
+        // Another folder was chosen meanwhile, and the next run leaves this one.
+        guard store.state.folder == chosenFolder?.path else { return }
         if let result { status = result }
         await reportConflicts(store: store)
         let hasFolder = await monitor?.check() ?? false
@@ -148,8 +160,6 @@ final class FolderSyncCoordinator {
         await (session ?? makeSession(for: url, store: store)).leave()
         session = nil
         hotKeySource = nil
-        status = nil
-        conflicts = []
     }
 
     private func makeSession(for url: URL, store: FolderSyncStateStore) -> FolderSyncSession {
@@ -169,15 +179,22 @@ final class FolderSyncCoordinator {
         let new = found.filter { !store.state.announcedConflicts.contains($0) }
         store.state.announcedConflicts = Set(found)
         if let first = new.first {
-            let item = hotKeys.displayName(of: first.action)
-            let owner = hotKeys.displayName(of: first.owner)
-            let keys = first.binding.keycaps.joined()
             showMessage(
                 new.count == 1
-                    ? String(localized: "“\(item)” can't use \(keys): it conflicts with \(owner)")
+                    ? message(for: first)
                     : String(localized: "Several synced shortcuts conflict with other items"))
         }
         _ = await store.save()
+    }
+
+    /// What Settings lists, in the words of the message.
+    var conflictMessages: [String] { conflicts.map(message) }
+
+    private func message(for conflict: HotKeyConflict) -> String {
+        let item = hotKeys.displayName(of: conflict.action)
+        let owner = hotKeys.displayName(of: conflict.owner)
+        let keys = conflict.binding.keycaps.joined()
+        return String(localized: "“\(item)” can't use \(keys): it conflicts with \(owner)")
     }
 
     // MARK: Watching

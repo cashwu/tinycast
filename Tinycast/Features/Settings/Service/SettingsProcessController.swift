@@ -369,6 +369,7 @@ final class SettingsProcessController {
         let models = core.dictationModels
         let progress = models.downloadProgress
         let cloud = core.cloudSyncCoordinator
+        let folder = core.folderSyncCoordinator
         let updates = core.updateCoordinator
         return MainAppStatus(
             hiddenCommands: core.appIndex.hiddenCommands,
@@ -384,6 +385,8 @@ final class SettingsProcessController {
                 status: cloud.status, stopReason: cloud.stopReason, counts: cloud.counts,
                 waiting: cloud.waiting, setup: cloud.setup,
                 thisMac: cloud.devices.name, otherDevices: cloud.otherDevices),
+            folderSync: MainAppStatus.FolderSync(
+                status: folder.status, isSyncing: folder.isSyncing, conflicts: folder.conflictMessages),
             dictationModels: MainAppStatus.DictationModels(
                 installed: models.installedModels, downloading: models.downloading,
                 received: progress?.received, total: progress?.total, removing: models.removing,

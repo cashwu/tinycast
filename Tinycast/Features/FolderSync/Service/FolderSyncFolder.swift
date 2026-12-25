@@ -26,6 +26,12 @@ struct FolderSyncFolder: Sendable {
         directory = url.appending(path: bundleID, directoryHint: .isDirectory)
     }
 
+    /// Whether this Mac may read and write what a sync would, checked before the folder is chosen.
+    var isAccessible: Bool {
+        func canUse(_ folder: URL) -> Bool { access(folder.path, R_OK | W_OK | X_OK) == 0 }
+        return canUse(url) && (canUse(directory) || !FileManager.default.fileExists(atPath: directory.path))
+    }
+
     /// Reads every Mac's file; one that isn't valid, or not all there yet, waits for the next read.
     @concurrent
     func read(deviceID: String) async throws(Failure) -> Contents {
