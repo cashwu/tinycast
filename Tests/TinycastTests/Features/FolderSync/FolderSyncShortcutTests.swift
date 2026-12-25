@@ -44,7 +44,7 @@ extension FolderSyncSuite {
             try await macs.settle()
             #expect(macs.b.hotKey(wiki) == FolderSyncMac.command(1))
             #expect(macs.b.hotKey(jira) == nil)
-            #expect(macs.b.hotKeySource?.conflicts.map(\.owner) == [app])
+            #expect(macs.b.hotKeySource?.conflicts?.map(\.owner) == [app])
             #expect(try macs.agree())
             macs.b.hotKeys.setBinding(nil, for: app)
             try await macs.settle()
@@ -116,8 +116,8 @@ extension FolderSyncSuite {
             try await macs.settle()
             for mac in macs.all { #expect(mac.hotKey(jira) == nil) }
             #expect(macs.b.hotKey(wiki) == nil)
-            #expect(macs.b.hotKeySource?.conflicts.map(\.owner) == [app, .quicklink(id: wiki)])
-            #expect(macs.c.hotKeySource?.conflicts.map(\.owner) == [.quicklink(id: wiki)])
+            #expect(macs.b.hotKeySource?.conflicts?.map(\.owner) == [app, .quicklink(id: wiki)])
+            #expect(macs.c.hotKeySource?.conflicts?.map(\.owner) == [.quicklink(id: wiki)])
         }
 
         @Test("E41, E46: a hotkey cleared before a crash still waits", arguments: [true, false])
@@ -134,7 +134,7 @@ extension FolderSyncSuite {
             try await macs.b.crashWhileSyncing()
             try await macs.settle()
             #expect(macs.b.hotKey(jira) == nil)
-            #expect(macs.b.hotKeySource?.conflicts.map(\.action) == [.quicklink(id: jira)])
+            #expect(macs.b.hotKeySource?.conflicts?.map(\.action) == [.quicklink(id: jira)])
             #expect(macs.b.entry(.hotKeys, FolderSyncMac.entryID(jira))?.item.payload != nil)
             try macs.a.deleteLink(wiki)
             macs.b.hotKeys.setBinding(nil, for: app)

@@ -19,7 +19,7 @@ struct FolderSyncFolder: Sendable {
     private static let logger = Logger(subsystem: "com.tinycast", category: "FolderSync")
 
     let url: URL
-    private let directory: URL
+    fileprivate let directory: URL
 
     init(url: URL, bundleID: String = Bundle.main.bundleIdentifier ?? "com.abueammar.tinycast") {
         self.url = url
@@ -77,5 +77,116 @@ struct FolderSyncFolder: Sendable {
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory),
             isDirectory.boolValue
         else { throw .missing }
+    }
+}
+
+extension FolderSyncFolder {
+    /// Watches the folder, Tinycast's own subfolder and every Mac's file: a sync tool may replace a file
+    /// or write into it. While the folder is missing, looks for it every second.
+    actor Monitor {
+        /// Which folder is at the path; another one can take its place.
+        private struct Identity: Equatable {
+            let device: dev_t
+            let inode: ino_t
+
+            init(_ info: stat) {
+                device = info.st_dev
+                inode = info.st_ino
+            }
+
+            /// Nil unless a folder is there, as for a sync.
+            init?(folder url: URL) {
+                var info = stat()
+                guard stat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFDIR else { return nil }
+                self.init(info)
+            }
+        }
+
+        private final class Watch {
+            let identity: Identity
+            private let source: any DispatchSourceFileSystemObject
+
+            init?(_ url: URL, onEvent: @escaping @Sendable () -> Void) {
+                let descriptor = Darwin.open(url.path, O_EVTONLY)
+                guard descriptor >= 0 else { return nil }
+                var info = stat()
+                fstat(descriptor, &info)
+                identity = Identity(info)
+                source = DispatchSource.makeFileSystemObjectSource(
+                    fileDescriptor: descriptor, eventMask: [.write, .extend, .delete, .rename, .revoke],
+                    queue: .global(qos: .utility))
+                source.setEventHandler(handler: onEvent)
+                source.setCancelHandler { Darwin.close(descriptor) }
+                source.resume()
+            }
+
+            deinit { source.cancel() }
+        }
+
+        private static let retryDelay: Duration = .seconds(1)
+
+        private let folder: FolderSyncFolder
+        private let onChange: @Sendable () -> Void
+        private var watches: [Watch] = []
+        private var retry: Task<Void, Never>?
+
+        init(_ folder: FolderSyncFolder, onChange: @escaping @Sendable () -> Void) {
+            self.folder = folder
+            self.onChange = onChange
+        }
+
+        deinit { retry?.cancel() }
+
+        /// Starts watching. Returns whether the folder is there.
+        @discardableResult
+        func start() -> Bool {
+            let onEvent: @Sendable () -> Void = { [weak self] in
+                Task { await self?.didChange() }
+            }
+            guard Identity(folder: folder.url) != nil, let root = Watch(folder.url, onEvent: onEvent) else {
+                watches = []
+                scheduleRetry()
+                return false
+            }
+            // Watched before it is listed, so a file that comes in between is still told of.
+            let directory = Watch(folder.directory, onEvent: onEvent)
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.directory.path)) ?? []
+            let files = names.filter(FolderSyncDocument.isFileName)
+                .map { folder.directory.appending(path: $0) }
+            watches = ([root, directory] + files.map { Watch($0, onEvent: onEvent) }).compactMap(\.self)
+            return true
+        }
+
+        /// Finds a folder that came, went or was replaced without an event, as when its parent moves.
+        /// Otherwise the watches stay, as an event may be on its way. Returns whether the folder is there.
+        @discardableResult
+        func check() -> Bool {
+            guard let identity = Identity(folder: folder.url), identity == watches.first?.identity else {
+                let hadFolder = !watches.isEmpty
+                let hasFolder = start()
+                if hadFolder || hasFolder { onChange() }
+                return hasFolder
+            }
+            return true
+        }
+
+        /// Watches anew, as files may have come or been replaced; a sync that follows reads them all.
+        private func didChange() {
+            start()
+            onChange()
+        }
+
+        private func scheduleRetry() {
+            guard retry == nil else { return }
+            retry = Task { [weak self] in
+                guard (try? await Task.sleep(for: Self.retryDelay)) != nil else { return }
+                await self?.retryNow()
+            }
+        }
+
+        private func retryNow() {
+            retry = nil
+            check()
+        }
     }
 }

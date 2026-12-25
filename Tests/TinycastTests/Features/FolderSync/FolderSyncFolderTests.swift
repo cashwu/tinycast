@@ -234,6 +234,24 @@ extension FolderSyncSuite {
             for mac in macs.all { #expect(mac.links == ["Jira|https://wednesday.example.com"]) }
         }
 
+        @Test("R20: quitting again before a sync keeps the time of the first quit")
+        func quittingAgainBeforeASyncKeepsTheTimeOfTheFirstQuit() async throws {
+            let macs = try await jira()
+            let id = try #require(macs.a.quicklinks.quicklinks.first).id
+            macs.at(10)
+            try macs.b.editLink(id, link: "https://monday.example.com")
+            macs.b.store.recordQuit(at: macs.b.time)
+            macs.a.at(10, day: 1)
+            try macs.a.editLink(id, link: "https://tuesday.example.com")
+            await macs.a.sync()
+            macs.at(10, day: 2)
+            await macs.b.relaunch()
+            macs.b.store.recordQuit(at: macs.b.time)
+            await macs.b.relaunch()
+            try await macs.settle()
+            for mac in macs.all { #expect(mac.links == ["Jira|https://tuesday.example.com"]) }
+        }
+
         @Test("E43: a read-only folder keeps the edit for later")
         func aReadOnlyFolderKeepsTheEdit() async throws {
             let macs = try await jira()

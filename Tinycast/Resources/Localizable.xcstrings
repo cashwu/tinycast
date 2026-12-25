@@ -109022,6 +109022,58 @@
         }
       }
     },
+    "Several synced shortcuts conflict with other items" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere synchronisierte Kurzbefehle stehen in Konflikt mit anderen Objekten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varios atajos sincronizados entran en conflicto con otros elementos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plusieurs raccourcis synchronisés sont en conflit avec d’autres éléments"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期された複数のショートカットがほかの項目と競合しています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동기화된 여러 단축키가 다른 항목과 충돌합니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vários atalhos sincronizados entram em conflito com outros itens"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Несколько синхронизированных сочетаний клавиш конфликтуют с другими объектами"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多个同步的快捷键与其他项目冲突"
+          }
+        }
+      }
+    },
     "Shapes & Punctuation" : {
       "localizations" : {
         "de" : {
@@ -143367,6 +143419,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@”不能用作笔记标题。"
+          }
+        }
+      }
+    },
+    "“%@” can't use %@: it conflicts with %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ kann %2$@ nicht verwenden: Konflikt mit %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” can't use %2$@: it conflicts with %3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” no puede usar %2$@: entra en conflicto con %3$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » ne peut pas utiliser %2$@ : ce raccourci est en conflit avec %3$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」は%2$@を使えません。%3$@と競合しています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%1$@’은(는) %2$@을(를) 사용할 수 없습니다. %3$@ 항목과 충돌합니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” não pode usar %2$@: entra em conflito com %3$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» не может использовать %2$@: конфликт с %3$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”无法使用 %2$@：与 %3$@ 冲突"
           }
         }
       }

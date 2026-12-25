@@ -33,6 +33,11 @@ final class FolderSyncSession {
         }
     }
 
+    /// Reads the observable state that changes whenever anything synced might have.
+    func observe() {
+        for source in sources { source.observe() }
+    }
+
     /// Returns nil when cancelled before anything was applied.
     func sync() async -> FolderSyncStatus? {
         guard let local = await recordLocalChanges() else { return nil }

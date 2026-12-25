@@ -271,6 +271,7 @@ final class AppCore {
         visibility: visibility, ranking: launcherRanking, aliases: aliases,
         paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var cloudSyncCoordinator = CloudSyncCoordinator(core: self)
+    @ObservationIgnored private(set) lazy var folderSyncCoordinator = makeFolderSyncCoordinator()
     @ObservationIgnored private(set) lazy var mcpCoordinator = MCPCoordinator(
         settings: settings, store: mcpSettings, manager: mcp, core: self)
     /// Its own window and lifecycle, like Settings; Quick AI is the palette's half of the feature.
@@ -544,6 +545,7 @@ final class AppCore {
                     if settingsFile != nil { reportSettingsFileIssues(issues) }
                 }
                 cloudSyncCoordinator.appIndexDidScan()
+                folderSyncCoordinator.appIndexDidScan()
             }
             hotKeys.allowsAction = { [weak self] in self?.allowsHotKeyAction($0) ?? false }
             SystemActionRunner.onAsyncFailure = { [weak self] id, failure in
@@ -791,6 +793,7 @@ final class AppCore {
         if settings.dictationEnabled { dictationCoordinator.prepareForTermination() }
         settingsFile?.flush()
         cloudSyncCoordinator.flush()
+        folderSyncCoordinator.prepareForTermination()
         clipboardTextIndexer?.stop()
         emojiIndex.stop()
         // Caps Lock first: its remap is the one teardown that outlives the process.
@@ -886,6 +889,7 @@ final class AppCore {
             { _ = $0.automaticallyCheckForUpdates },
             reproject: { $0.updateCoordinator.applyAutomaticChecking() })
         track({ _ = $0.iCloudSyncEnabled }, reproject: { $0.cloudSyncCoordinator.applyEnabled() })
+        track({ _ = $0.folderSyncFolder }, reproject: { $0.folderSyncCoordinator.applyFolder() })
         track(
             {
                 _ = $0.windowManagementEnabled

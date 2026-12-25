@@ -19,8 +19,8 @@ final class HotKeySyncSource: FolderSyncSource {
 
     let id = FolderSyncSourceID.hotKeys
     let clearsOtherItems = true
-    /// Every conflict the last sync found.
-    private(set) var conflicts: [HotKeyConflict] = []
+    /// Every conflict the last sync found, or nil until one has looked.
+    private(set) var conflicts: [HotKeyConflict]?
     private let hotKeys: HotKeyManager
     private let owners: FolderSyncOwners
 
@@ -67,7 +67,8 @@ final class HotKeySyncSource: FolderSyncSource {
         var granted: [Wanted] = []
         var blocked: [Wanted] = []
         var refused: Set<String> = []
-        conflicts = []
+        var conflicts: [HotKeyConflict] = []
+        defer { self.conflicts = conflicts }
         func refuse(_ item: Wanted, for owner: HotKeyAction) {
             refused.insert(item.key)
             conflicts.append(HotKeyConflict(action: item.action, binding: item.binding, owner: owner))

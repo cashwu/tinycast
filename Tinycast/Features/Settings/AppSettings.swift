@@ -719,6 +719,12 @@ final class AppSettings {
         }
     }
 
+    /// The folder Folder Sync works through; nil keeps it off. It sends content off this Mac, so only
+    /// its section in Settings sets it.
+    var folderSyncFolder: String? {
+        didSet { defaults.set(folderSyncFolder, forKey: Key.folderSyncFolder.rawValue) }
+    }
+
     /// Rows a link from outside may run without asking; only `DeepLinkCoordinator` adds to it.
     var allowedDeepLinks: [String] {
         didSet { defaults.set(allowedDeepLinks, forKey: Key.allowedDeepLinks.rawValue) }
@@ -846,6 +852,7 @@ final class AppSettings {
         case .iCloudSyncEnabled: adopt(\.iCloudSyncEnabled, from: stored)
         case .iCloudSyncDisabledCategories: adopt(\.iCloudSyncDisabledCategories, from: stored)
         case .iCloudSyncOptedInCategories: adopt(\.iCloudSyncOptedInCategories, from: stored)
+        case .folderSyncFolder: adopt(\.folderSyncFolder, from: stored)
         case .allowedDeepLinks: adopt(\.allowedDeepLinks, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
@@ -1134,6 +1141,7 @@ final class AppSettings {
         iCloudSyncOptedInCategories = Set(
             (defaults.stringArray(forKey: Key.iCloudSyncOptedInCategories.rawValue) ?? [])
                 .compactMap(SyncCategory.init(rawValue:)))
+        folderSyncFolder = defaults.string(forKey: Key.folderSyncFolder.rawValue)
         allowedDeepLinks = defaults.stringArray(forKey: Key.allowedDeepLinks.rawValue) ?? []
     }
 }

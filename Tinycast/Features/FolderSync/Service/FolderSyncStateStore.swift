@@ -26,6 +26,8 @@ final class FolderSyncStateStore {
         var endedAt: Date?
         /// On disk while a sync applies; still there at launch, that sync never got to save the outcome.
         var isApplying = false
+        /// The conflicts the user has been told about, so a relaunch doesn't repeat them.
+        var announcedConflicts: Set<HotKeyConflict> = []
         var entries: [FolderSyncItem.ID: Entry] = [:]
     }
 
@@ -81,9 +83,10 @@ final class FolderSyncStateStore {
         return isSaved
     }
 
-    /// Changes found at the next launch were made before now. Blocks, as the process is about to end.
+    /// Changes found at the next launch were made before now, or before an earlier quit no sync has used
+    /// yet. Blocks, as the process is about to end.
     func recordQuit(at date: Date) {
-        state.endedAt = date
+        state.endedAt = state.endedAt ?? date
         let saving = state
         if writes.sync(execute: { Self.write(saving, to: directory) }) { savedState = saving }
     }
@@ -125,7 +128,7 @@ final class FolderSyncStateStore {
 
 extension FolderSyncStateStore.State: Codable {
     private enum CodingKeys: String, CodingKey {
-        case deviceID, hardwareID, folder, joined, endedAt, isApplying, entries
+        case deviceID, hardwareID, folder, joined, endedAt, isApplying, announcedConflicts, entries
     }
 
     init(from decoder: any Decoder) throws {
@@ -136,6 +139,9 @@ extension FolderSyncStateStore.State: Codable {
         joined = try container.decode([FolderSyncSourceID: Int64].self, forKey: .joined)
         endedAt = try container.decodeIfPresent(Date.self, forKey: .endedAt)
         isApplying = try container.decode(Bool.self, forKey: .isApplying)
+        // Unreadable, these cost a repeated message, never the rest of the state.
+        announcedConflicts =
+            (try? container.decode(Set<HotKeyConflict>.self, forKey: .announcedConflicts)) ?? []
         let stored = try container.decode([FolderSyncStateStore.Entry].self, forKey: .entries)
         entries = Dictionary(stored.map { ($0.item.id, $0) }) { first, _ in first }
     }
@@ -148,6 +154,7 @@ extension FolderSyncStateStore.State: Codable {
         try container.encode(joined, forKey: .joined)
         try container.encodeIfPresent(endedAt, forKey: .endedAt)
         try container.encode(isApplying, forKey: .isApplying)
+        try container.encode(announcedConflicts, forKey: .announcedConflicts)
         try container.encode(Array(entries.values), forKey: .entries)
     }
 }

@@ -8,8 +8,8 @@ fork 功能的術語與對應的程式碼名稱。命名衝突時以本表為準
 
 | 術語 | 程式碼名稱 | 意思 |
 |---|---|---|
-| 資料夾同步 | `FolderSync`（新增） | 透過使用者選的資料夾，在多台 Mac 之間同步內容的功能。介面英文為 Folder Sync |
-| 同步資料夾 | `folderSyncFolder`（新增） | 使用者選的資料夾，由 Synology Drive 之類的工具負責傳送。沒有設定代表功能關閉 |
+| 資料夾同步 | `FolderSync` | 透過使用者選的資料夾，在多台 Mac 之間同步內容的功能。介面英文為 Folder Sync |
+| 同步資料夾 | `folderSyncFolder` | 使用者選的資料夾，由 Synology Drive 之類的工具負責傳送。沒有設定代表功能關閉 |
 | Mac 檔案 | `FolderSyncDocument` | 一台 Mac 發布的 JSON 檔，包含它知道的所有項目與刪除記號。只有那台 Mac 會寫入 |
 | 項目 | `FolderSyncItem` | 一筆可同步的內容，例如一個快速連結，或整份我的最愛清單。以來源與 key 識別 |
 | 來源 | `FolderSyncSource`、`FolderSyncSourceID` | 一種內容的讀取與套用方式，以及它在檔案中的名稱。沿用上游的 `SyncSource` 實作時加上一層包裝 |

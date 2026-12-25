@@ -51,6 +51,8 @@ final class FolderSyncMac {
     var time = FolderSyncMac.day
     var isAIEnabled = true
     private(set) var waits: [Duration] = []
+    /// Those that weren't cancelled.
+    private(set) var endedWaits: [Duration] = []
     var onWait: () async throws -> Void = {}
     var beforeApply: () -> Void = {}
     /// Wraps a source, to act at a chosen moment of a sync.
@@ -69,6 +71,16 @@ final class FolderSyncMac {
     private(set) var hotKeys: HotKeyManager
     private(set) var hotKeySource: HotKeySyncSource?
     private(set) var session: FolderSyncSession?
+    private(set) var settings: AppSettings
+    private(set) var coordinator: FolderSyncCoordinator?
+    /// How often a sync got as far as applying.
+    private(set) var syncs = 0
+    private(set) var messages: [String] = []
+    /// The 15 minutes between refreshes, which a test ends when it wants to.
+    private(set) var refresh = ControlledWaits()
+    /// When set, the folder counts as settled once a test says so.
+    var settling: ControlledWaits?
+    let wakeCenter = NotificationCenter()
 
     var fileName: String { FolderSyncDocument.fileName(for: store.state.deviceID) }
     var stateFile: URL { stateDirectory.appending(path: "state.json") }
@@ -91,6 +103,7 @@ final class FolderSyncMac {
         fallbacks = FallbackStore(defaults: preferences.defaults)
         aliases = AliasStore(defaults: preferences.defaults)
         hotKeys = HotKeyManager(defaults: preferences.defaults, center: FakeHotKeyCenter())
+        settings = AppSettings(defaults: preferences.defaults, domain: preferences.name)
         // Ordered by name, as the smaller identifier wins a tie.
         store.state.deviceID = "\(String(repeating: name, count: 8))-0000-4000-8000-000000000000"
         try FileManager.default.createSymbolicLink(at: folder, withDestinationURL: shared.url)
@@ -106,6 +119,11 @@ final class FolderSyncMac {
     /// Starts over from what is on disk, as a new process would.
     func relaunch(hardwareID: String? = nil) async {
         session = nil
+        weak let ending = coordinator
+        coordinator = nil
+        while ending != nil { await Task.yield() }
+        refresh = ControlledWaits()
+        settings = AppSettings(defaults: preferences.defaults, domain: preferences.name)
         store = await FolderSyncStateStore.open(directory: stateDirectory, hardwareID: hardwareID ?? name)
         quicklinks = QuicklinkStore(directory: scratch.url)
         presets = ChatPresetStore(directory: scratch.url, isEnabled: { true })
@@ -150,7 +168,58 @@ final class FolderSyncMac {
         session = nil
     }
 
+    /// Starts syncing by itself, as the app does once its first scan is done.
+    func start(folder: URL? = nil) {
+        settings.folderSyncFolder = (folder ?? self.folder).path
+        launch()
+    }
+
+    func launch() {
+        let coordinator = makeCoordinator()
+        self.coordinator = coordinator
+        coordinator.appIndexDidScan()
+    }
+
+    /// What the app does when the setting changes.
+    func choose(_ folder: URL?) {
+        settings.folderSyncFolder = folder?.path
+        coordinator?.applyFolder()
+    }
+
+    /// Its closures hold this Mac weakly, as a sync still running may outlive a test.
+    func makeCoordinator() -> FolderSyncCoordinator {
+        FolderSyncCoordinator(
+            settings: settings, hotKeys: hotKeys, makeSources: { [unowned self] in makeSources() },
+            openStore: { [store] in store },
+            makeFolder: { FolderSyncFolder(url: $0, bundleID: SharedFolder.bundleID) },
+            deviceName: "Mac \(name)", showMessage: { [weak self] in self?.messages.append($0) },
+            wakeCenter: wakeCenter, now: { [weak self] in self?.time ?? Self.day },
+            wait: { [weak self, refresh] duration in
+                self?.waits.append(duration)
+                if duration > .seconds(60) {
+                    try await refresh.suspend(for: duration)
+                } else if duration == .milliseconds(500), let settling = self?.settling {
+                    try await settling.suspend(for: duration)
+                } else {
+                    try await Task.sleep(for: duration)
+                }
+                self?.endedWaits.append(duration)
+            })
+    }
+
     private func makeSession() -> FolderSyncSession {
+        let sources = makeSources()
+        return FolderSyncSession(
+            store: store, folder: FolderSyncFolder(url: folder, bundleID: SharedFolder.bundleID),
+            sources: sources.all,
+            deviceName: "Mac \(name)", now: { [unowned self] in time },
+            wait: { [unowned self] duration in
+                waits.append(duration)
+                try await onWait()
+            })
+    }
+
+    private func makeSources() -> FolderSyncCoordinator.Sources {
         let owners = FolderSyncOwners(quicklinks: quicklinks, quickActions: quickActions)
         let home = scratch.url
         let lists = LauncherListSyncSource(
@@ -161,18 +230,20 @@ final class FolderSyncMac {
         let sources: [any FolderSyncSource] = [
             hotKeySource, AliasSyncSource(aliases: aliases, owners: owners),
             RecordFolderSyncSource.quicklinks(quicklinks, aliases: aliases, hotKeys: hotKeys),
-            RecordFolderSyncSource.chatPresets(presets, isActive: { [unowned self] in isAIEnabled }),
+            RecordFolderSyncSource.chatPresets(
+                presets, isActive: { [weak self] in self?.isAIEnabled ?? false }),
             RecordFolderSyncSource.quickActions(quickActions, aliases: aliases, hotKeys: hotKeys),
             ListFolderSyncSource.favorites(lists), ListFolderSyncSource.fallbacks(lists)
         ]
-        return FolderSyncSession(
-            store: store, folder: FolderSyncFolder(url: folder, bundleID: SharedFolder.bundleID),
-            sources: sources.map { wrap(WatchedSource($0) { [unowned self] in beforeApply() }) },
-            deviceName: "Mac \(name)", now: { [unowned self] in time },
-            wait: { [unowned self] duration in
-                waits.append(duration)
-                try await onWait()
-            })
+        let watched = sources.map { source in
+            wrap(
+                WatchedSource(source) { [weak self] in
+                    guard let self else { return }
+                    if source.id == .quicklinks { syncs += 1 }
+                    beforeApply()
+                })
+        }
+        return (watched, hotKeySource)
     }
 
     // MARK: The network

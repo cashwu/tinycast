@@ -62,12 +62,12 @@
   - 驗收：R1～R14、R16～R21；E1～E17、E19、E21～E26、E28、E29、E31～E50。快捷鍵衝突的 HUD 與列表由 T5、T6 負責
   - 驗證層級：整合測試。測試中建立三台 Mac，各有獨立的真實 store、來源與本機狀態，共用一個真實的暫存資料夾；以延後複製檔案模擬離線與下載到一半，不使用假的來源。快捷鍵使用真實的 `HotKeyManager`，不向系統註冊
 
-- [ ] **T5** 接上 app：生命週期、時機與設定值
-  - 狀態：未開始；必要
+- [x] **T5** 接上 app：生命週期、時機與設定值
+  - 狀態：已完成；必要
   - 範圍：
-    - [ ] 新增 `folderSyncFolder` 偏好設定，不進備份與 `settings.json`
-    - [ ] `FolderSyncFolder` 監看資料夾，消失後再出現時重新監看
-    - [ ] `FolderSyncCoordinator`：同步的時機、停用與更換資料夾，衝突第一次出現時以 `HUDPresenter` 提示；來源由 `AppCore` 建立；在 `AppCore` 接線，包含正常結束時的通知
+    - [x] 新增 `folderSyncFolder` 偏好設定，不進備份與 `settings.json`
+    - [x] `FolderSyncFolder` 監看資料夾，消失後再出現時重新監看
+    - [x] `FolderSyncCoordinator`：同步的時機、停用與更換資料夾，衝突第一次出現時以 `HUDPresenter` 提示；來源由 `AppCore` 建立；在 `AppCore` 接線，包含正常結束時的通知
   - 介面變更：設計文件「模組與介面變更」中的 `AppSettingsKey`、`AppSettings`、`SettingsBackupCoverage`、`AppCore`
   - 依賴：T4
   - 驗收：R9、R11、R15、R17 的 HUD、R20、R22；E17、E18、E20、E27、E30、E42、E47

@@ -214,6 +214,8 @@ enum SettingsBackupCoverage {
         AppSettingsKey.iCloudSyncDisabledCategories.rawValue:
             "Which categories sync is each Mac's own choice, made in its iCloud Sync pane.",
         AppSettingsKey.iCloudSyncOptedInCategories.rawValue:
-            "Which categories sync is each Mac's own choice, made in its iCloud Sync pane."
+            "Which categories sync is each Mac's own choice, made in its iCloud Sync pane.",
+        AppSettingsKey.folderSyncFolder.rawValue:
+            "Sends this Mac's data to a folder only this Mac may have; only its section in Settings sets it."
     ]
 }
