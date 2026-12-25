@@ -19,13 +19,18 @@ struct FolderSyncItem: Codable, Equatable, Identifiable, Sendable {
 
     var id: ID { ID(source: source, key: key) }
 
+    /// Each item's winning version, whatever the order of `items`.
+    static func latest(_ items: [FolderSyncItem]) -> [ID: FolderSyncItem] {
+        Dictionary(items.map { ($0.id, $0) }) { $0.isOutranked(by: $1) ? $1 : $0 }
+    }
+
     /// Picks each item's winning version, then keeps one of every set of copies within a source.
     /// The order of `items` never matters. `decode` returns nil for an item that can't be a copy.
     static func merge<Content>(
         _ items: [FolderSyncItem], decode: (FolderSyncItem) -> Content?,
         isCopy: (Content, Content) -> Bool
     ) -> [ID: FolderSyncItem] {
-        var winners = Dictionary(items.map { ($0.id, $0) }) { $0.isOutranked(by: $1) ? $1 : $0 }
+        var winners = latest(items)
         let candidates = winners.values.filter { $0.payload != nil }
             .sorted { $0.stamp == $1.stamp ? $0.key < $1.key : $0.stamp > $1.stamp }
         var kept: [FolderSyncSourceID: [Content]] = [:]
@@ -92,7 +97,11 @@ struct FolderSyncDocument: Equatable, Sendable {
 
     var fileName: String { Self.fileName(for: deviceID) }
 
-    private static func fileName(for deviceID: String) -> String { deviceID + ".json" }
+    static func fileName(for deviceID: String) -> String { deviceID + ".json" }
+
+    static func isFileName(_ name: String) -> Bool {
+        name.hasSuffix(".json") && UUID(uuidString: String(name.dropLast(5))) != nil
+    }
 
     /// Equal content is equal bytes, so an unchanged document never has to be written again.
     func encoded() throws -> Data {
@@ -108,7 +117,7 @@ struct FolderSyncDocument: Equatable, Sendable {
     static func read(_ data: Data, fileName: String) -> Reading {
         let decoder = JSONDecoder()
         guard let header = try? decoder.decode(Header.self, from: data),
-            UUID(uuidString: header.deviceID) != nil, fileName == Self.fileName(for: header.deviceID),
+            isFileName(fileName), fileName == Self.fileName(for: header.deviceID),
             header.schemaVersion >= 1
         else { return .unreadable }
         guard header.schemaVersion <= schemaVersion else {

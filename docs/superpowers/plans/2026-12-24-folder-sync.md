@@ -49,15 +49,15 @@
   - 驗收：R1、R2、R6 的合併，以及 R12 對檔案內容的判斷；E2～E4、E10、E31～E33 的合併結果，E22、E24、E45 的解析，且檔案順序不影響結果
   - 驗證層級：單元測試
 
-- [ ] **T4** 同步 session 與本機狀態
-  - 狀態：未開始；必要
+- [x] **T4** 同步 session 與本機狀態
+  - 狀態：已完成；必要
   - 範圍：
-    - [ ] `FolderSyncStateStore`：本機狀態與硬體識別碼
-    - [ ] `FolderSyncFolder`：讀寫同步資料夾，監看留給 T5
-    - [ ] `FolderSyncSource`：包裝沿用的上游來源，並提供 R6 的實際判斷條件
-    - [ ] `AliasSyncSource`、`HotKeySyncSource`：別名、快捷鍵與衝突
-    - [ ] `FolderSyncSession`：加入、記錄本機變更、合併、套用、發布與暫停。恢復加入前被刪除的項目時沿用刪除記號的種類，而且只恢復一次（R7、E50）
-  - 介面變更：只有新增，放在 `Features/FolderSync/Service/`；`QuicklinkSyncSource.sameName` 改為同模組可用
+    - [x] `FolderSyncStateStore`：本機狀態與硬體識別碼
+    - [x] `FolderSyncFolder`：讀寫同步資料夾，監看留給 T5
+    - [x] `FolderSyncSource`：包裝沿用的上游來源，並提供 R6 的實際判斷條件
+    - [x] `AliasSyncSource`、`HotKeySyncSource`：別名、快捷鍵與衝突
+    - [x] `FolderSyncSession`：加入、記錄本機變更、合併、套用、發布與暫停。恢復加入前被刪除的項目時沿用刪除記號的種類，而且只恢復一次（R7、E50）
+  - 介面變更：只有新增，放在 `Features/FolderSync/Service/`；`QuicklinkSyncSource.sameName` 改為同模組可用；`HotKeyManager` 新增 `conflictingAction(with:for:excluding:)`，`conflictOwner` 改呼叫它，行為不變
   - 依賴：T3
   - 驗收：R1～R14、R16～R21；E1～E17、E19、E21～E26、E28、E29、E31～E50。快捷鍵衝突的 HUD 與列表由 T5、T6 負責
   - 驗證層級：整合測試。測試中建立三台 Mac，各有獨立的真實 store、來源與本機狀態，共用一個真實的暫存資料夾；以延後複製檔案模擬離線與下載到一半，不使用假的來源。快捷鍵使用真實的 `HotKeyManager`，不向系統註冊

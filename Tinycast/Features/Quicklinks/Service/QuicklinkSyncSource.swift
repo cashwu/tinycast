@@ -63,7 +63,7 @@ final class QuicklinkSyncSource: SyncSource {
 
     private static func key(_ id: UUID) -> String { id.uuidString.lowercased() }
 
-    private static func sameName(_ lhs: Quicklink, _ rhs: Quicklink) -> Bool {
+    static func sameName(_ lhs: Quicklink, _ rhs: Quicklink) -> Bool {
         lhs.name.trimmingCharacters(in: .whitespacesAndNewlines)
             .compare(rhs.name.trimmingCharacters(in: .whitespacesAndNewlines), options: .caseInsensitive)
             == .orderedSame

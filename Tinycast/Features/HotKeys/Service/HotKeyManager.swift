@@ -406,20 +406,27 @@ final class HotKeyManager {
     func conflictOwner(
         of binding: HotKeyBinding, excluding action: HotKeyAction, includingExternal: Bool = false
     ) -> String? {
-        for candidate in candidateActions where candidate != action {
-            guard let other = self.binding(for: candidate) else { continue }
-            let holdsModifier =
-                dictationHoldToTalk
-                && (action == .dictation && binding.holdKey != nil
-                    || candidate == .dictation && other.holdKey != nil)
-            if binding.conflicts(with: other, holdsModifier: holdsModifier) {
-                return displayName(of: candidate)
-            }
-        }
+        if let owner = conflictingAction(with: binding, for: action) { return displayName(of: owner) }
         if includingExternal, let shortcut = binding.shortcut, center.isReservedOutsideApp(shortcut) {
             return String(localized: "macOS or another app")
         }
         return nil
+    }
+
+    /// The first action whose binding rules `binding` out for `action`, passing over the excluded ones.
+    func conflictingAction(
+        with binding: HotKeyBinding, for action: HotKeyAction,
+        excluding isExcluded: (HotKeyAction) -> Bool = { _ in false }
+    ) -> HotKeyAction? {
+        candidateActions.first { candidate in
+            guard candidate != action, !isExcluded(candidate), let other = self.binding(for: candidate)
+            else { return false }
+            let holdsModifier =
+                dictationHoldToTalk
+                && (action == .dictation && binding.holdKey != nil
+                    || candidate == .dictation && other.holdKey != nil)
+            return binding.conflicts(with: other, holdsModifier: holdsModifier)
+        }
     }
 
     /// Every action that could hold a binding: the search space for conflicts and the map.

@@ -10,8 +10,9 @@ struct FolderSyncStamp: Codable, Equatable, Sendable {
     }
 
     let kind: Kind
-    /// Milliseconds since 1970. A baseline has the time its source joined; an edit's time can be later
-    /// than when it happened, to outrank the version it replaces.
+    /// Milliseconds since 1970. A baseline has the time its source joined, or just before the one whose
+    /// deletion it undoes; an edit's time can be later than when it happened, to outrank the version it
+    /// replaces.
     let time: Int64
     let deviceID: String
 
@@ -30,6 +31,12 @@ struct FolderSyncStamp: Codable, Equatable, Sendable {
     var deletingCopy: Self {
         // A baseline's deletion stays below every edit, even one made before that Mac joined.
         kind == .baseline ? self : Self(kind: .edit, time: time + 1, deviceID: deviceID)
+    }
+
+    /// Just outranks this deletion and keeps its kind, so bringing an item back never beats an edit
+    /// this Mac hasn't seen.
+    func restored(by deviceID: String) -> Self {
+        Self(kind: kind, time: kind == .baseline ? time - 1 : time + 1, deviceID: deviceID)
     }
 }
 
