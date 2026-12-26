@@ -1,6 +1,6 @@
 # 偏好設定併入資料夾同步：設計
 
-狀態：使用者已同意，實作中：同步來源與合併規則（T1）、接上 app 並停用鏡像（T2）、備份頁（T3）已完成，尚待兩台 Mac 實機驗收（T4）。task 見 [2026-12-26-folder-sync-settings.md](../plans/2026-12-26-folder-sync-settings.md)，術語見 [glossary.md](glossary.md)。
+狀態：已完成（2026-12-26）。task 見 [2026-12-26-folder-sync-settings.md](../plans/archive/2026-12-26-folder-sync-settings.md)，術語見 [glossary.md](glossary.md)。
 
 這份設計延伸 [資料夾同步](2026-12-24-folder-sync.md)（以下稱「原設計」），規則與範例的編號接續原設計。沒有提到的行為都照原設計。
 
