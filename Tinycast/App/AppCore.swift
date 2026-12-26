@@ -273,6 +273,7 @@ final class AppCore {
         paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var cloudSyncCoordinator = CloudSyncCoordinator(core: self)
     @ObservationIgnored private(set) lazy var folderSyncCoordinator = makeFolderSyncCoordinator()
+    @ObservationIgnored private(set) lazy var contentFolders = makeContentFolderCoordinator()
     @ObservationIgnored private(set) lazy var mcpCoordinator = MCPCoordinator(
         settings: settings, store: mcpSettings, manager: mcp, core: self)
     /// Its own window and lifecycle, like Settings; Quick AI is the palette's half of the feature.
@@ -416,13 +417,13 @@ final class AppCore {
         appIndex = AppIndex(ranking: launcherRanking, aliases: aliases)
         let clipboardManager = ClipboardManager(store: clipboardStore, settings: settings)
         self.clipboardManager = clipboardManager
-        snippetsStore = SnippetsStore(repository: Self.snippetsRepository(for: settings))
+        snippetsStore = SnippetsStore(repository: ContentFolderCoordinator.snippetsRepository(for: settings))
         textInjector = TextInjector(
             clipboardManager: clipboardManager,
             settings: settings)
         let noteSelectionKey = "notesActiveFileName"
         notesStore = NotesStore(
-            repository: Self.notesRepository(for: settings),
+            repository: ContentFolderCoordinator.notesRepository(for: settings),
             loadSelection: {
                 UserDefaults.standard.string(forKey: noteSelectionKey).map(NoteID.init(rawValue:))
             },
@@ -436,6 +437,7 @@ final class AppCore {
             load()
             loadHotKeys()
             retireSettingsFileForFolderSync()
+            contentFolders.start()
             pinnedEmoji.onPersistenceFailure = { [weak self] in
                 self?.showMessage(String(localized: "Couldn't save Emoji & Symbols pins"), tone: .danger)
             }
@@ -565,7 +567,7 @@ final class AppCore {
                 guard let self else { return }
                 self.snippetCoordinator.applySnippetsLauncherPresence()
                 self.snippetListener.update(snapshot.records)
-                self.hotKeys.removeSnippetBindings(keeping: snapshot.fileIDs)
+                self.contentFolders.pruneSnippetShortcuts(snapshot)
             }
             // Off out of the box, so an unused feature costs no load, watcher or tap.
             if settings.snippetsEnabled { snippetCoordinator.startSnippetKeywordListener() }
@@ -798,6 +800,7 @@ final class AppCore {
         settingsFile?.flush()
         cloudSyncCoordinator.flush()
         folderSyncCoordinator.prepareForTermination()
+        contentFolders.stop()
         clipboardTextIndexer?.stop()
         emojiIndex.stop()
         // Caps Lock first: its remap is the one teardown that outlives the process.
@@ -899,6 +902,15 @@ final class AppCore {
                 $0.retireSettingsFileForFolderSync()
                 $0.folderSyncCoordinator.applyFolder()
             })
+        track(
+            {
+                _ = $0.folderSyncFolder
+                _ = $0.notesFolder
+                _ = $0.snippetsFolder
+            },
+            reproject: { $0.contentFolders.run() })
+        // Each sync looks at the folder, so one that is back shows here first.
+        track(folderSyncCoordinator, { _ = $0.status }, reproject: { $0.contentFolders.run() })
         track(
             {
                 _ = $0.windowManagementEnabled
@@ -1140,22 +1152,13 @@ final class AppCore {
     }
 
     private func applySnippetsFolder() {
-        let repository = Self.snippetsRepository(for: settings)
+        let repository = ContentFolderCoordinator.snippetsRepository(for: settings)
         Task { await snippetsStore.relocate(to: repository) }
     }
 
     private func applyNotesFolder() {
-        let repository = Self.notesRepository(for: settings)
+        let repository = ContentFolderCoordinator.notesRepository(for: settings)
         Task { await notesStore.relocate(to: repository) }
-    }
-
-    private static func snippetsRepository(for settings: AppSettings) -> SnippetRepository {
-        SnippetRepository(
-            snippetsDirectory: AppPaths.contentFolder(settings.snippetsFolder, named: "Snippets"))
-    }
-
-    private static func notesRepository(for settings: AppSettings) -> NotesRepository {
-        NotesRepository(notesDirectory: AppPaths.contentFolder(settings.notesFolder, named: "Notes"))
     }
 
     private func applyWindowCommandsPresence() {

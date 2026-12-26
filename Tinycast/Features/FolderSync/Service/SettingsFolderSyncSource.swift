@@ -23,6 +23,8 @@ final class SettingsFolderSyncSource: FolderSyncSource {
     /// `SyncSettingScope` has to place every new key, so one that holds shortcuts can't slip in here.
     private static func syncs(_ key: SettingsFileKey) -> Bool {
         switch key {
+        // Each Mac's own synced folder decides these, and another Mac's path would lead away from it.
+        case .notesFolder, .snippetsFolder: false
         case .hyperKey, .hyperKeyIncludesShift, .hyperKeyQuickPress, .hyperKeySecureInputCompatibility: true
         default: SyncSettingScope.category(of: key) != .hotkeysAndAliases
         }

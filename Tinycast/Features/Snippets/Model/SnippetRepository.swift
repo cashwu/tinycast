@@ -107,6 +107,8 @@ struct SnippetRepository: Sendable {
     let bundleIdentifier: String
     let channelDirectory: URL
     let snippetsDirectory: URL
+    /// Off for a folder the user chose: one that is gone for now must not come back empty.
+    private let createsParentFolders: Bool
 
     private let directoryLock: DirectoryLock
     private let mutationHooks: MutationHooks
@@ -118,6 +120,7 @@ struct SnippetRepository: Sendable {
             in: .userDomainMask
         )[0],
         snippetsDirectory: URL? = nil,
+        createsParentFolders: Bool = true,
         mutationHooks: MutationHooks = MutationHooks()
     ) {
         self.bundleIdentifier = bundleIdentifier
@@ -128,6 +131,7 @@ struct SnippetRepository: Sendable {
         let snippetsDirectory =
             snippetsDirectory ?? channelDirectory.appendingPathComponent("Snippets", isDirectory: true)
         self.snippetsDirectory = snippetsDirectory
+        self.createsParentFolders = createsParentFolders
         directoryLock = Self.directoryLocks.directoryLock(for: snippetsDirectory)
         self.mutationHooks = mutationHooks
     }
@@ -332,8 +336,10 @@ struct SnippetRepository: Sendable {
 
     /// Only has to guarantee the folder exists; intermediates cover the channel directory too.
     private func ensureSnippetsDirectory() throws {
+        guard createsParentFolders || !FileManager.default.fileExists(atPath: snippetsDirectory.path)
+        else { return }
         try FileManager.default.createDirectory(
-            at: snippetsDirectory, withIntermediateDirectories: true)
+            at: snippetsDirectory, withIntermediateDirectories: createsParentFolders)
     }
 
     private func markdownFiles(in directory: URL) throws -> [URL] {

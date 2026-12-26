@@ -111,11 +111,7 @@ final class FolderSyncCoordinator {
 
     var hasChosenFolder: Bool { chosenFolder != nil }
 
-    /// Not resolved: a link that is broken for now must not look like another folder.
-    private var chosenFolder: URL? {
-        guard let path = settings.folderSyncFolder, AppPaths.isFolderPath(path) else { return nil }
-        return URL(filePath: (path as NSString).expandingTildeInPath, directoryHint: .isDirectory)
-    }
+    private var chosenFolder: URL? { settings.syncedFolder }
 
     // MARK: Running
 

@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct NotesSettingsView: View {
+    /// Off in this fork, which keeps notes in the synced folder. Kept so upstream merges stay clean.
+    private static let offersFolder = false
+
     @Environment(AppCore.self) private var core
     @Environment(AppSettings.self) private var settings
 
@@ -31,18 +34,20 @@ struct NotesSettingsView: View {
                     Text("Right-click the icon to create or search notes.")
                 }
                 .settingsEnabled(settings.notesEnabled)
-                LabeledContent {
-                    if settings.notesFolder != nil {
-                        Button(
-                            String(localized: "notes-use-default-folder", defaultValue: "Use Default"),
-                            action: core.notesCoordinator.resetNotesFolder)
+                if Self.offersFolder {
+                    LabeledContent {
+                        if settings.notesFolder != nil {
+                            Button(
+                                String(localized: "notes-use-default-folder", defaultValue: "Use Default"),
+                                action: core.notesCoordinator.resetNotesFolder)
+                        }
+                        Button("Choose…", action: core.notesCoordinator.chooseNotesFolder)
+                    } label: {
+                        SettingsRowTitle(.notesOptions, "Notes Folder")
+                        Text(
+                            (AppPaths.contentFolder(settings.notesFolder, named: "Notes").path as NSString)
+                                .abbreviatingWithTildeInPath)
                     }
-                    Button("Choose…", action: core.notesCoordinator.chooseNotesFolder)
-                } label: {
-                    SettingsRowTitle(.notesOptions, "Notes Folder")
-                    Text(
-                        (AppPaths.contentFolder(settings.notesFolder, named: "Notes").path as NSString)
-                            .abbreviatingWithTildeInPath)
                 }
             } header: {
                 SettingsSectionHeader(.notesOptions)

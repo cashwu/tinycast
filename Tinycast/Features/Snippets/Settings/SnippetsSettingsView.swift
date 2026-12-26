@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct SnippetsSettingsView: View {
+    /// Off in this fork, which keeps snippets in the synced folder. Kept so upstream merges stay clean.
+    private static let offersFolderChoice = false
+
     @Environment(SnippetCoordinator.self) private var coordinator
     @Environment(MainAppLink.self) private var mainApp
     @Environment(SnippetsStore.self) private var snippetsStore
@@ -83,12 +86,14 @@ struct SnippetsSettingsView: View {
             }
 
             LabeledContent {
-                if settings.snippetsFolder != nil {
-                    Button(
-                        String(localized: "snippets-use-default-folder", defaultValue: "Use Default"),
-                        action: coordinator.resetSnippetsFolder)
+                if Self.offersFolderChoice {
+                    if settings.snippetsFolder != nil {
+                        Button(
+                            String(localized: "snippets-use-default-folder", defaultValue: "Use Default"),
+                            action: coordinator.resetSnippetsFolder)
+                    }
+                    Button("Choose…", action: coordinator.chooseSnippetsFolder)
                 }
-                Button("Choose…", action: coordinator.chooseSnippetsFolder)
                 Button("Open Folder", action: coordinator.revealSnippetsInFinder)
                     .accessibilityHint("Reveals the snippets folder in Finder.")
             } label: {

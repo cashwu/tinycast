@@ -24,15 +24,19 @@ struct NotesRepository: Sendable {
     }
 
     let notesDirectory: URL
+    /// Off for a folder the user chose: one that is gone for now must not come back empty.
+    private let createsParentFolders: Bool
     private let trashOperation: TrashOperation
 
     init(
         notesDirectory: URL,
+        createsParentFolders: Bool = true,
         trashOperation: @escaping TrashOperation = { url in
             try FileManager.default.trashItem(at: url, resultingItemURL: nil)
         }
     ) {
         self.notesDirectory = notesDirectory
+        self.createsParentFolders = createsParentFolders
         self.trashOperation = trashOperation
     }
 
@@ -194,8 +198,11 @@ struct NotesRepository: Sendable {
     }
 
     private func ensureDirectory() throws {
+        guard createsParentFolders || !FileManager.default.fileExists(atPath: notesDirectory.path) else {
+            return
+        }
         try FileManager.default.createDirectory(
-            at: notesDirectory, withIntermediateDirectories: true)
+            at: notesDirectory, withIntermediateDirectories: createsParentFolders)
     }
 
     /// Claims the first free `<base>.md`, `<base> 2.md`, …; a lost race only advances the suffix.

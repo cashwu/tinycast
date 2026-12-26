@@ -50,11 +50,21 @@ enum BackupComposer {
         if categories.contains(.clipboard) { plan.clipboardDatabase = core.clipboardStore.dbURL }
         if categories.contains(.snippets) {
             plan.snippetsDirectory = core.snippetsStore.snippetsDirectory
-            if core.settings.snippetsFolder == nil { plan.defaultFolders.insert(.snippets) }
+            if canBeUnused(
+                core.snippetsStore.snippetsDirectory, isDefault: core.settings.snippetsFolder == nil,
+                syncedFolder: core.settings.syncedFolder)
+            {
+                plan.defaultFolders.insert(.snippets)
+            }
         }
         if categories.contains(.notes) {
             plan.notesDirectory = core.notesStore.notesDirectory
-            if core.settings.notesFolder == nil { plan.defaultFolders.insert(.notes) }
+            if canBeUnused(
+                core.notesStore.notesDirectory, isDefault: core.settings.notesFolder == nil,
+                syncedFolder: core.settings.syncedFolder)
+            {
+                plan.defaultFolders.insert(.notes)
+            }
         }
         if categories.contains(.learning) {
             // From memory, not the files: the ranking store persists asynchronously.
@@ -67,6 +77,14 @@ enum BackupComposer {
                 + core.calcHistory.entries.count
         }
         return plan
+    }
+
+    /// Whether a folder that isn't there means nothing was ever kept in it, rather than that it is away.
+    static func canBeUnused(_ directory: URL, isDefault: Bool, syncedFolder: URL?) -> Bool {
+        if isDefault { return true }
+        guard let syncedFolder = syncedFolder?.resolvingSymlinksInPath() else { return false }
+        return directory.deletingLastPathComponent().path == syncedFolder.path
+            && FileManager.default.fileExists(atPath: syncedFolder.path)
     }
 
     nonisolated static func write(_ plan: Plan, into bundle: BackupBundle) throws -> Result {

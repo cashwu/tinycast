@@ -15,22 +15,37 @@ extension FolderSyncSuite {
 
         // MARK: Preferences
 
-        @Test("E51: preferences reach every Mac, feature switches and folders included")
+        @Test("E51: preferences reach every Mac, feature switches included")
         func preferencesReachEveryMac() async throws {
             let macs = try await ThreeMacs.joined(syncsSettings: true)
             macs.at(10)
             macs.a.settings.appearance = .dark
             macs.a.settings.language = .chineseTraditional
             macs.a.settings.emojiEnabled = false
-            macs.a.settings.notesFolder = "~/Synced Notes"
             try await macs.settle()
             for mac in macs.all {
                 #expect(mac.settings.appearance == .dark)
                 #expect(mac.settings.language == .chineseTraditional)
                 #expect(!mac.settings.emojiEnabled)
-                #expect(mac.settings.notesFolder == "~/Synced Notes")
             }
             #expect(try macs.agree())
+        }
+
+        @Test("E102: each Mac keeps its own places for notes and snippets")
+        func placesStayOnTheirMac() async throws {
+            let macs = try await ThreeMacs.joined(syncsSettings: true)
+            for mac in macs.all {
+                mac.settings.notesFolder = "~/\(mac.name)/Notes"
+                mac.settings.snippetsFolder = "~/\(mac.name)/Snippets"
+            }
+            macs.at(10)
+            macs.a.settings.appearance = .dark
+            try await macs.settle()
+            for mac in macs.all {
+                #expect(mac.settings.appearance == .dark)
+                #expect(mac.settings.notesFolder == "~/\(mac.name)/Notes")
+                #expect(mac.settings.snippetsFolder == "~/\(mac.name)/Snippets")
+            }
         }
 
         @Test("R23: every settings.json key syncs once, apart from what the shortcut sources carry")
@@ -46,7 +61,7 @@ extension FolderSyncSuite {
                     "quickActions.commands", "dictation.shortcut", "fileSearch.commands", "notes.commands",
                     "snippets.commands", "navigation.commands", "windowManagement.shortcuts",
                     "windowManagement.aliases", "windowManagement.commands", "clipboard.commands",
-                    "emoji.commands", "calendar.commands"
+                    "emoji.commands", "calendar.commands", "notes.folder", "snippets.folder"
                 ])
         }
 

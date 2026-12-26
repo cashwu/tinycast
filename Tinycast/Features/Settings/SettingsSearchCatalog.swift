@@ -443,9 +443,6 @@ enum SettingsSearchCatalog {
             .notesOptions, "Show in Menu Bar",
             keywords: ["status bar", "menu bar icon", "status item", "toolbar icon"]),
         .init(
-            .notesOptions, "Notes Folder",
-            keywords: ["location", "path", "dotfiles", "files", "markdown"]),
-        .init(
             group: .notesCommands, "Notes commands",
             keywords: ["shortcut", "new note", "search notes"])
     ]
@@ -468,7 +465,7 @@ enum SettingsSearchCatalog {
             keywords: ["add", "keyword", "expansion"]),
         .init(
             .snippetsLibrary, "Snippets Folder",
-            keywords: ["reveal", "finder", "markdown", "files", "location", "path", "dotfiles"])
+            keywords: ["reveal", "finder", "markdown", "files"])
     ]
 
     private static let navigation: [SettingsSearchEntry] = [

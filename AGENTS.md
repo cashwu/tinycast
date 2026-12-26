@@ -52,6 +52,7 @@ tinycast/
 - 保持 iCloud 同步停用：沒有 iCloud 權限的建置會在啟動時關閉開關（`CloudSyncAvailability.keepsSyncOn`），`SettingsSection.tabs` 與設定搜尋的 `entries` 不列出 iCloud Sync 頁。`Features/CloudSync/` 與各功能的 `SyncSource` 保留不刪。原因：本機憑證拿不到 iCloud 權限；這些程式碼上游常改，刪掉後每次合併都會衝突。
 - 保持 Raycast 匯出檔（`.rayconfig`）的匯入入口隱藏：備份頁的區段（`BackupSettingsView.offersRaycastImport`）、設定搜尋的項目、啟動器的指令（`AppIndex.hiddenCommands` 的初始值）與歡迎導覽的匯入頁（`OnboardingModel.Step.allCases`）。匯入的程式碼保留不刪；指令頁的「Import Raycast Scripts」是另一個功能，不隱藏。原因：使用者不需要這些入口，保留程式碼可以減少合併衝突。
 - 保持備份頁的兩個上游區段隱藏：Not Included（`BackupSettingsView.offersExclusions`）不顯示；Settings File 只在 `settings.json` 鏡像仍開著時顯示（`offersSettingsFile`），讓使用者能關閉它。兩者都不列入設定搜尋的 `entries`，程式碼保留不刪。原因：偏好設定改由資料夾同步（[設計](docs/superpowers/specs/2026-12-26-folder-sync-settings.md)），同一份設定不能有兩套同步；保留程式碼可以減少合併衝突。
+- 保持筆記與文字片段選擇資料夾的入口隱藏（`NotesSettingsView.offersFolder`、`SnippetsSettingsView.offersFolderChoice`），設定搜尋也不列出，程式碼保留不刪；`notes.folder` 與 `snippets.folder` 不透過資料夾同步。原因：選了同步資料夾時，兩者固定放在其中（[設計](docs/superpowers/specs/2026-12-26-content-in-sync-folder.md)）；保留程式碼可以減少合併衝突。
 - 介面只保留英文與繁體中文（[設計](docs/superpowers/specs/2026-12-26-languages.md)）。合併上游時移除其他語系的翻譯與表情符號關鍵字，並依設計文件的術語補齊新增字串的繁中。原因：使用者只需要這兩種語言；上游沒有繁中，新字串不補就會夾雜英文。
 - 衝突牽涉行為取捨時，說明兩邊的差異並由使用者決定。
 
@@ -70,7 +71,7 @@ tinycast/
 - **Model 保持純粹**：`Model/`、`Sources/`、package，以及 `.swiftlint.yml` 的 `model_purity` 列出的檔案不 import AppKit、SwiftUI、Cocoa；時鐘、匯率等環境輸入用注入的，這樣才能獨立測試。
 - **嚴格並行檢查**：遵守 Swift 6 strict concurrency，不為了通過編譯關閉檢查。耗時工作離開 main actor；每個 task 要有擁有者並處理取消，`await` 之後重新確認狀態是否還有效。
 - **保護使用者資料**：fork 的安裝版和官方版共用 bundle ID、設定與資料，升級時不能遺失。持久化資料依 `Bundle.main.bundleIdentifier` 分開，讓開發用的 `Tinycast Dev` 碰不到日常資料。需要資料遷移時先說明做法，並把移除條件記在該功能的設計文件。
-- **設定項目**：新增偏好設定時，分別決定要不要進備份與 `settings.json`；加入 `settings.json` 的設定也會透過資料夾同步到其他 Mac。備份與 `settings.json` 都不能用來授予權限，使用者內容和這台電腦專屬的狀態不寫進 `settings.json`（[backup.md](docs/features/backup.md)、[settings-file.md](docs/features/settings-file.md)）。
+- **設定項目**：新增偏好設定時，分別決定要不要進備份與 `settings.json`；加入 `settings.json` 的設定也會透過資料夾同步到其他 Mac，各台不同的位置要在 `SettingsFolderSyncSource` 排除。備份與 `settings.json` 都不能用來授予權限，使用者內容和這台電腦專屬的狀態不寫進 `settings.json`（[backup.md](docs/features/backup.md)、[settings-file.md](docs/features/settings-file.md)）。
 - **網路**：使用私有的 `.ephemeral` session 並設 `urlCache = nil`，不用 `URLSession.shared`。
 - **介面**：設計數值用 `Theme.swift`。詢問用 `DialogController`，回報用 `HUDPresenter`，設定頁用 SwiftUI 的 `confirmationDialog` 或 `alert`；不用 `NSAlert`。不修改 `DesignSystem/Scrolling/` 的 `EdgeDissolve.swift` 與 `ThinScrollbar.swift`。
 - **啟動器分類**：區段與顯示分類依 `AppEntry.Kind`，不從 entry ID 推斷。

@@ -26,6 +26,11 @@ fork 功能的術語與對應的程式碼名稱。命名衝突時以本表為準
 | 隱藏項目 | `HiddenItemsSyncSource`、`FolderSyncSourceID.hiddenItems` | 在設定中取消顯示於啟動器的 app、系統設定面板、系統動作或內建指令 |
 | 設定檔鏡像 | `settingsFileEnabled`、`SettingsFileRepository`（上游） | 把設定寫入 `~/.config/tinycast/settings.json` 並套用其編輯的上游功能。選了同步資料夾時關閉。介面英文為 Settings File |
 | 等待清單 | `launcherWaitingRecords`（上游） | 鏡像保留的紀錄：不在這台的 app 或系統設定面板的快捷鍵、別名與顯示設定 |
+| 內容資料夾 | `ContentFolderKind` | 筆記或文字片段存放檔案的資料夾。選了同步資料夾時是其中的 `Notes` 與 `Snippets`。設計見 [2026-12-26-content-in-sync-folder.md](2026-12-26-content-in-sync-folder.md) |
+| 帶入 | `ContentFolderMove.bring` | 把內容資料夾原本位置的檔案複製到同步資料夾，不覆蓋已有的檔案 |
+| 切換 | `ContentFolderCoordinator` | 帶入完成後，把設定、文字片段的紀錄與 store 一起改到新位置 |
+| 收尾 | `ContentFolderMove.finish` | 切換後補上最後一刻的修改，並把本機預設資料夾中已帶入的原檔移到垃圾桶 |
+| 搬移紀錄 | `ContentFolderMove.Journal` | 每個檔案帶入到哪裡、是否完成的紀錄，讓中斷後能接續。做完後刪除 |
 
 ## 介面語言
 

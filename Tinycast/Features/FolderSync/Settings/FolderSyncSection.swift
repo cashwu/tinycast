@@ -40,7 +40,8 @@ struct FolderSyncSection: View {
                     Text(
                         """
                         Keeps your settings, quicklinks, aliases, shortcuts and more the same on your Macs. \
-                        Another app has to sync the folder, and the files in it aren't encrypted.
+                        Notes and snippets are kept in this folder too. Another app has to sync the \
+                        folder, and the files in it aren't encrypted.
                         """)
                 }
                 Label(

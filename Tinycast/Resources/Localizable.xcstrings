@@ -8294,6 +8294,16 @@
         }
       }
     },
+    "Couldn't copy everything into the sync folder. Tinycast will keep trying." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法將所有內容複製到同步資料夾，Tinycast 會繼續重試。"
+          }
+        }
+      }
+    },
     "Couldn't create the event" : {
       "localizations" : {
         "zh-Hant" : {
@@ -13441,12 +13451,12 @@
         }
       }
     },
-    "Keeps your settings, quicklinks, aliases, shortcuts and more the same on your Macs. Another app has to sync the folder, and the files in it aren't encrypted." : {
+    "Keeps your settings, quicklinks, aliases, shortcuts and more the same on your Macs. Notes and snippets are kept in this folder too. Another app has to sync the folder, and the files in it aren't encrypted." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "讓設定、快速連結、別名和快速鍵等內容在你的多台 Mac 上保持一致。資料夾需由其他 App 同步，其中的檔案未加密。"
+            "value" : "讓設定、快速連結、別名和快速鍵等內容在你的多台 Mac 上保持一致，筆記與文字片段也會放在這個資料夾。資料夾需由其他 App 同步，其中的檔案未加密。"
           }
         }
       }

@@ -46,6 +46,15 @@ final class NotesStore {
     private var searchGeneration = 0
     @ObservationIgnored private var sourceRevision = 0
 
+    @ObservationIgnored private var runningOperations = 0
+    @ObservationIgnored private var endedOperations = 0
+
+    /// Unchanged between two reads, no file was touched and no draft was open in between; nil while
+    /// either is the case.
+    var idleMark: Int? {
+        isDirty || saveTask != nil || runningOperations > 0 ? nil : endedOperations
+    }
+
     private var selection: (URL, NoteID?, Int) { (notesDirectory, activeID, editorEpoch) }
 
     init(
@@ -73,7 +82,11 @@ final class NotesStore {
     /// Moves to another folder once the open draft is saved where it was, then the new one lists.
     func relocate(to repository: NotesRepository) async {
         pendingRelocation = nil
-        guard repository.notesDirectory != notesDirectory else { return }
+        guard repository.notesDirectory != notesDirectory else {
+            // The same folder, but it may have changed whether its parents are created too.
+            self.repository = repository
+            return
+        }
         guard await flush() else {
             pendingRelocation = repository
             return
@@ -85,6 +98,30 @@ final class NotesStore {
         // Cleared first, so a folder that fails to load leaves no old note to save into it.
         apply(nil, summaries: [])
         _ = await reload(preferredID: nil)
+    }
+
+    /// Continues in another folder that already holds this one's files, with the open note still open.
+    /// `names` has each file's new name by its old one.
+    /// Only while `idleMark` stands: a draft or a write on its way would miss the copies.
+    func handOver(to repository: NotesRepository, names: [String: String]) {
+        pendingRelocation = nil
+        pendingCreation = nil
+        cancelSearch()
+        self.repository = repository
+        notesDirectory = repository.notesDirectory
+        func moved(_ id: NoteID) -> NoteID? { names[id.rawValue].map(NoteID.init(rawValue:)) }
+        guard isLoaded else {
+            if let id = loadSelection(), moved(id) != id { saveSelection(moved(id)) }
+            return
+        }
+        guard let activeID else { return }
+        if let id = moved(activeID) {
+            self.activeID = id
+            saveSelection(id)
+        } else {
+            // Saving it would write into a file of that name it has nothing to do with.
+            apply(nil, summaries: [])
+        }
     }
 
     func reload() async -> Bool {
@@ -474,7 +511,12 @@ final class NotesStore {
         _ work: @escaping @Sendable () throws -> Value,
         recover fileURL: @escaping @Sendable () -> URL
     ) async -> Result<Value, NotesRepository.Failure> {
-        await Task.detached(priority: .utility) {
+        runningOperations += 1
+        defer {
+            runningOperations -= 1
+            endedOperations += 1
+        }
+        return await Task.detached(priority: .utility) {
             do {
                 return .success(try work())
             } catch let failure as NotesRepository.Failure {

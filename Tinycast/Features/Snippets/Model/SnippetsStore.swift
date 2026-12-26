@@ -28,6 +28,14 @@ final class SnippetsStore {
     private var generation = 0
     private var watcherGeneration = 0
     private var isStarted = false
+    /// Whether `snippets` is all the current folder holds. Until then, what changed here isn't
+    /// published: a list of one would pass for the others having been deleted.
+    private(set) var hasListed = false
+    @ObservationIgnored private var runningMutations = 0
+    @ObservationIgnored private var endedMutations = 0
+
+    /// Unchanged between two reads, nothing was written in between; nil while something is.
+    var idleMark: Int? { runningMutations > 0 ? nil : endedMutations }
 
     init(
         repository: SnippetRepository = SnippetRepository(),
@@ -55,6 +63,7 @@ final class SnippetsStore {
 
     func stop() {
         isStarted = false
+        hasListed = false
         generation &+= 1
         reloadTask?.cancel()
         reloadTask = nil
@@ -64,7 +73,11 @@ final class SnippetsStore {
     }
 
     func relocate(to repository: SnippetRepository) async {
-        guard repository.snippetsDirectory != snippetsDirectory else { return }
+        guard repository.snippetsDirectory != snippetsDirectory else {
+            // The same folder, but it may have changed whether its parents are created too.
+            self.repository = repository
+            return
+        }
         let wasStarted = isStarted
         stop()
         self.repository = repository
@@ -79,6 +92,16 @@ final class SnippetsStore {
         await start()
     }
 
+    /// Lists the folder as it is now; false when that failed. A stopped store has nothing to list.
+    func refresh() async -> Bool {
+        while isStarted {
+            reloadTask?.cancel()
+            reloadTask = nil
+            if let succeeded = await reload(showLoadingState: false) { return succeeded }
+        }
+        return true
+    }
+
     func retry() {
         guard isStarted else { return }
         scheduleReload(after: .zero, showLoadingState: true)
@@ -86,8 +109,9 @@ final class SnippetsStore {
 
     @discardableResult
     func create(_ snippet: Snippet) async throws -> StoredSnippet {
+        let destination = snippetsDirectory
         let record = try await performMutation { try $0.create(snippet) }
-        guard isStarted else { return record }
+        guard isStarted, destination == snippetsDirectory else { return record }
         var records = snippets.filter { $0.id != record.id }
         records.append(record)
         publishLocal(records: records)
@@ -111,13 +135,14 @@ final class SnippetsStore {
 
     @discardableResult
     func save(_ record: StoredSnippet) async throws -> StoredSnippet {
+        let destination = snippetsDirectory
         let saved = try await performMutation {
             try $0.save(
                 record.snippet,
                 fileURL: record.fileURL,
                 expectedRevision: record.sourceRevision)
         }
-        guard isStarted else { return saved }
+        guard isStarted, destination == snippetsDirectory else { return saved }
         var records = snippets.filter { $0.id != saved.id }
         records.append(saved)
         publishLocal(records: records)
@@ -129,12 +154,13 @@ final class SnippetsStore {
         guard let record = record(id: id) else {
             throw SnippetRepository.RepositoryError.fileNotFound(URL(fileURLWithPath: id))
         }
+        let destination = snippetsDirectory
         try await performMutation {
             try $0.delete(
                 fileURL: record.fileURL,
                 expectedRevision: record.sourceRevision)
         }
-        guard isStarted else { return }
+        guard isStarted, destination == snippetsDirectory else { return }
         publishLocal(records: snippets.filter { $0.id != id })
         scheduleReload(after: .zero)
     }
@@ -198,6 +224,11 @@ final class SnippetsStore {
         reloadTask = nil
         generation &+= 1
         let repository = repository
+        runningMutations += 1
+        defer {
+            runningMutations -= 1
+            endedMutations += 1
+        }
 
         let result = await Task.detached(priority: .utility) {
             do {
@@ -218,12 +249,16 @@ final class SnippetsStore {
             return value
         case .failure(let error):
             operationError = error.localizedDescription
+            // It called off the load that was running, and only a success asks for another.
+            if !hasListed { scheduleReload(after: .zero) }
             throw error
         }
     }
 
-    private func reload(showLoadingState: Bool) async {
-        guard isStarted else { return }
+    /// Whether the folder listed; nil when something newer called this load off.
+    @discardableResult
+    private func reload(showLoadingState: Bool) async -> Bool? {
+        guard isStarted else { return nil }
         generation &+= 1
         let loadGeneration = generation
         if showLoadingState { state = .loading }
@@ -242,17 +277,21 @@ final class SnippetsStore {
             }
         }.value
 
-        guard isStarted, loadGeneration == generation else { return }
+        guard isStarted, loadGeneration == generation else { return nil }
         switch result {
         case .success(let snapshot):
+            hasListed = true
             apply(snapshot)
+            return true
         case .failure(let error):
             state = .failed(error.localizedDescription)
             scheduleWatcherRetry()
+            return false
         }
     }
 
     private func publishLocal(records: [StoredSnippet]) {
+        guard hasListed else { return }
         apply(
             SnippetRepository.Snapshot(
                 records: records.sorted(by: recordOrder),
