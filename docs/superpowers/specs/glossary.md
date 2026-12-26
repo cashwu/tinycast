@@ -22,6 +22,10 @@ fork 功能的術語與對應的程式碼名稱。命名衝突時以本表為準
 | 快捷鍵衝突 | `HotKeyConflict` | 同步來的按鍵在這台已被其他項目使用，或兩個同步項目使用相同的按鍵 |
 | 加入 | `join`（上游用語） | 某個來源在這台 Mac 第一次、停用後再啟用，或換資料夾後，和資料夾中的內容合併 |
 | 暫停 | `FolderSyncStatus.paused` | 同步資料夾不存在時的狀態。本機修改照常記錄，恢復後再發布 |
+| 設定來源 | `SettingsFolderSyncSource`、`FolderSyncSourceID.settings` | 新增。把 `settings.json` 的一般設定逐項同步的來源，不含快捷鍵、別名與隱藏狀態。和 iCloud 用的 `SettingsSyncSource`（上游）不同。設計見 [2026-12-26-folder-sync-settings.md](2026-12-26-folder-sync-settings.md) |
+| 隱藏項目 | `HiddenItemsSyncSource`、`FolderSyncSourceID.hiddenItems` | 新增。在設定中取消顯示於啟動器的 app、系統設定面板、系統動作或內建指令 |
+| 設定檔鏡像 | `settingsFileEnabled`、`SettingsFileRepository`（上游） | 把設定寫入 `~/.config/tinycast/settings.json` 並套用其編輯的上游功能。選了同步資料夾時關閉。介面英文為 Settings File |
+| 等待清單 | `launcherWaitingRecords`（上游） | 鏡像保留的紀錄：不在這台的 app 或系統設定面板的快捷鍵、別名與顯示設定 |
 
 ## 介面語言
 

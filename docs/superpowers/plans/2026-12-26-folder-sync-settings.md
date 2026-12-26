@@ -1,0 +1,57 @@
+# 偏好設定併入資料夾同步：task 文件
+
+目標：選好同步資料夾後，偏好設定跟著同步，不再需要 `settings.json` 鏡像與 symlink。
+
+設計見 [設計文件](../specs/2026-12-26-folder-sync-settings.md)，規則以 `R<n>`、驗收範例以 `E<n>` 引用；R1～R22、E1～E50 在 [原設計](../specs/2026-12-24-folder-sync.md)。術語見 [glossary.md](../specs/glossary.md)。各 task 完成時要符合[完成條件](../../tdd.md#6-完成條件)。
+
+順序是 T1 → T2 → T3 → T4。T1～T3 都完成前不安裝日常版本。
+
+- [ ] **T1** 同步來源與合併規則
+  - 狀態：待實作；必要
+  - 範圍：
+    - [ ] `SettingsFolderSyncSource`、`HiddenItemsSyncSource` 與兩個新的 `FolderSyncSourceID`
+    - [ ] `FolderSyncOwners`、`HotKeySyncSource`、`AliasSyncSource` 擴大範圍（R28、R30），包含 `HotKeyManager` 的共用比較
+    - [ ] `FolderSyncSource`、`FolderSyncSession`、`FolderSyncStateStore`、`FolderSyncCoordinator`：第一次讀到的項目（R25）、升級後的第一次記錄（R27）、重新出現與自動清除（R28）
+    - [ ] 測試用的 `FolderSyncMac` 可加入新來源，並能替換 app 的位置（使用真實的暫存檔案）與認得的 key；`isAIEnabled` 改讀 `settings.aiEnabled`。包裝來源的測試類別要轉交新成員，否則會用到預設值。E71 的兩台都要在設定改變時呼叫 `retargetHyperBindings`，E73 要在觀察到 `dictationMode` 改變後才套用到 `dictationHoldToTalk`，和 `AppCore` 的順序相同，並同步到不再改變後才檢查。升級的案例以舊版格式的狀態檔開始
+    - [ ] 調整設計文件列出的既有測試，並同步原設計的 E8
+  - 範圍界線：不接到 `AppCore`，app 的行為還不改變
+  - 介面變更：設計文件表格中 `FolderSyncSourceID` 到 `HotKeyManager` 的各列。`appWasRemoved` 由測試直接呼叫，T2 才接上。`AppCore+FolderSync.swift` 先讓 `FolderSyncOwners` 關閉所有新範圍，包含內建指令、系統動作、啟動器與聽寫，由 T2 開啟；新範圍關閉時，不標記「已用新範圍記錄過」
+  - 依賴：無
+  - 驗收：R23～R30；E51～E64、E67～E71、E73～E82，包含衝突的 HUD 與列表。E51 只看設定值，套用後的畫面由 T4 檢查
+  - 驗證層級：整合測試，新增案例。沿用多台 Mac 共用真實暫存資料夾的做法，使用真實的 store 與 `SettingsFileSchema` 的 bindings；正向至少 E51、E58，負向至少 E60、E62、E78、E80
+
+- [ ] **T2** 接上 app，並停用鏡像
+  - 狀態：受 T1 阻擋；必要
+  - 範圍：
+    - [ ] `AppCore+FolderSync.swift` 建立來源、開啟新範圍，傳入 app 的位置與視窗管理的 store
+    - [ ] 依 R31 關閉鏡像、丟棄等待清單
+    - [ ] `AppCore` 掃描後與 `UninstallCoordinator` 解除安裝後呼叫 `appWasRemoved`（R28）
+    - [ ] 端對端測試的 `EndToEnd.run` 加入「儲存的偏好設定」參數，在 `resetPreferences()` 之後、啟動之前寫入
+    - [ ] 同步原設計：同步內容表、「不做」的偏好設定、R8、R17、R19 的順序與 E30
+  - 介面變更：設計文件表格中的 `AppCore+FolderSync.swift`、`AppCore`、`UninstallCoordinator`、`LauncherSettingsFile`
+  - 依賴：T1
+  - 驗收：R31；E65、E66 的鏡像部分、E72；掃描與解除安裝這兩處的清除，都會通知 `FolderSyncCoordinator`
+  - 驗證層級：端對端測試，在 `SettingsTests` 旁新增案例：正向是選好資料夾後改變設定，同步資料夾的檔案出現該設定；負向是 E65，同時檢查設定值與 `settings.json` 的 bytes，並先確認同步資料夾中出現檔案，否則偏好設定沒被讀到時也會通過。執行前先取得使用者同意。E65 用儲存的偏好設定，不用啟動參數，因為啟動參數會一直蓋過儲存的值。E72 用整合測試，以真實的 `LauncherSettingsFile` 驗證。`removeAppBindings` 回傳清除的 app 用單元測試；兩處通知若無法自動測試，由 review 逐一確認並寫入回報
+
+- [ ] **T3** 整理備份頁
+  - 狀態：受 T2 阻擋；必要
+  - 範圍：
+    - [ ] 隱藏 Not Included，Settings File 只在鏡像開著時顯示，調整區段順序，更新 Folder Sync 的說明
+    - [ ] 更新設定搜尋與繁體中文翻譯
+    - [ ] 更新 `AGENTS.md`：說明隱藏的入口與原因；「設定項目」的約束補上「加入 `settings.json` 的設定也會同步到其他 Mac」。修改約束前先取得使用者同意
+    - [ ] 更新 `tdd.md` §7 對 `~/.config/tinycast` 的備份說明
+  - 介面變更：設計文件表格中的 `BackupSettingsView`、`SettingsSearchCatalog`、`FolderSyncSection`
+  - 依賴：T2。原因：說明文字要在功能真的可用之後才改
+  - 驗收：設計文件「介面」一節、E66 的區段顯示與「待驗證」一節；搜尋找不到兩個隱藏的區段，找得到 Folder Sync；兩個 Node 檢查腳本通過
+  - 驗證層級：單元測試（設定搜尋），新增案例；實機檢查 `Tinycast Dev` 的備份頁與解除安裝 app，執行前先取得使用者同意
+
+- [ ] **T4** 兩台 Mac 實機驗收
+  - 狀態：受 T3 阻擋；必要，需要使用者配合
+  - 範圍：
+    - [ ] 依設計文件「升級步驟」確認設定一致，並依 [tdd.md](../../tdd.md#7-建置與安裝日常版本) §7 備份
+    - [ ] 使用者連續更新兩台 Mac，並操作驗收項目
+    - [ ] 驗收後，使用者在兩台移除 symlink；Claude 取得同意後備份並移除同步資料夾中的 `config/`
+  - 介面變更：無
+  - 依賴：T3
+  - 驗收（實機）：E51 的外觀與一個 app 快捷鍵雙向同步；兩台更新後設定沒有遺失；兩台的鏡像都已關閉，`config/settings.json` 不再更新；同步資料夾中沒有衝突檔；移除 symlink 與 `config/` 後仍正常同步
+  - 驗證層級：實機，由使用者執行
