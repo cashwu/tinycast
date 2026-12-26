@@ -146,7 +146,7 @@ extension SettingsBackup {
     }
 
     func apply(to core: AppCore, into summary: inout ApplySummary) {
-        if let s = settings { summary.settingsFields += applySettings(s, to: core) }
+        if let s = settings { summary.settingsFields += applySettings(s, to: core.settings) }
         if let customCommands {
             summary.customCommands += core.customCommandCoordinator.replaceCustomCommands(customCommands)
         }
@@ -191,8 +191,7 @@ extension SettingsBackup {
         }
     }
 
-    private func applySettings(_ s: SettingsData, to core: AppCore) -> Int {
-        let settings = core.settings
+    func applySettings(_ s: SettingsData, to settings: AppSettings) -> Int {
         var count = 0
         if let flag = s.clipboardEnabled {
             settings.clipboardEnabled = flag

@@ -69,7 +69,7 @@ extension EmojiSuite {
             #expect(entries.map(\.keywords) == ["red,rouge,vif,rot", "bleu"])
         }
 
-        private static let languages = ["de", "es", "fr", "ja", "ko", "pt", "ru", "zh-Hans"]
+        private static let languages = ["zh-Hant"]
 
         private func keywordPacks() throws -> [URL] {
             let resources = try #require(Bundle.tinycast.resourceURL)
@@ -102,6 +102,15 @@ extension EmojiSuite {
         }
 
         @Test(arguments: [
+            (["en-US"], [String]()), (["zh-TW"], ["zh-Hant"]), (["zh-Hant-TW", "zh-HK"], ["zh-Hant"]),
+            (["zh-Hans-CN"], []), (["fr-FR", "zh-Hant-TW"], ["zh-Hant"])
+        ])
+        func preferredLocalesSelectTheShippedPack(_ preferred: [String], _ expected: [String]) throws {
+            let available = try keywordPacks().map { $0.deletingPathExtension().lastPathComponent }
+            #expect(EmojiCatalog.keywordLanguages(available: available, preferred: preferred) == expected)
+        }
+
+        @Test(arguments: [
             (["en-US"], [String]()),
             (["en-GB", "fr-CA"], ["fr"]),
             (["fr-FR", "de-DE", "fr-CA"], ["fr", "de"]),
@@ -110,10 +119,8 @@ extension EmojiSuite {
             (["pt-PT"], ["pt"]),
             (["sr-Latn-RS"], [])
         ])
-        func preferredLocalesSelectDistinctAvailablePacks(_ preferred: [String], _ expected: [String]) throws
-        {
-            let packs = try keywordPacks()
-            let available = packs.map { $0.deletingPathExtension().lastPathComponent }
+        func preferredLocalesSelectDistinctAvailablePacks(_ preferred: [String], _ expected: [String]) {
+            let available = ["de", "es", "fr", "ja", "ko", "pt", "ru", "zh-Hans"]
             #expect(EmojiCatalog.keywordLanguages(available: available, preferred: preferred) == expected)
         }
 

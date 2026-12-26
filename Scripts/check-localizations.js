@@ -20,14 +20,7 @@ const CATALOGS = [
 
 // CLDR cardinal categories each language must spell out.
 const LANGUAGES = {
-  de: ["one", "other"],
-  es: ["one", "many", "other"],
-  fr: ["one", "many", "other"],
-  ja: ["other"],
-  ko: ["other"],
-  pt: ["one", "many", "other"],
-  ru: ["one", "few", "many", "other"],
-  "zh-Hans": ["other"],
+  "zh-Hant": ["other"],
 };
 
 const SPECIFIER = /%(?:(\d+)\$)?[-+ 0#]*\d*(?:\.\d+)?(hh|h|ll|l|q|L|z|t|j)?([@dDiuUxXoOfFeEgGcCsSpaA])/g;

@@ -25,113 +25,70 @@ extension SettingsSuite {
             Reading(testDescription: "nothing stored", stored: nil, language: .english),
             Reading(testDescription: "an empty list", stored: [], language: .english),
             Reading(
-                testDescription: "a fresh installation", stored: nil, system: ["fr-FR"], language: .french),
+                testDescription: "a fresh installation", stored: nil, system: ["zh-Hant-TW"],
+                language: .chineseTraditional),
             Reading(
-                testDescription: "an unsupported system language", stored: nil, system: ["it-IT", "fr-FR"],
+                testDescription: "E3: an unsupported system language", stored: nil,
+                system: ["it-IT", "zh-Hant-TW"], language: .english),
+            Reading(
+                testDescription: "a stored choice over the system", stored: ["zh-Hant"], system: ["en-US"],
+                language: .chineseTraditional),
+            Reading(
+                testDescription: "an empty stored choice", stored: [], system: ["zh-Hant-TW"],
                 language: .english),
-            Reading(
-                testDescription: "a stored choice over the system", stored: ["de"], system: ["fr-FR"],
-                language: .german),
-            Reading(
-                testDescription: "an empty stored choice", stored: [], system: ["fr-FR"], language: .english),
-            Reading(testDescription: "de-DE", stored: ["de-DE"], language: .german),
-            Reading(testDescription: "pt-BR", stored: ["pt-BR"], language: .portuguese),
-            Reading(testDescription: "pt-PT", stored: ["pt-PT"], language: .portuguese),
-            Reading(testDescription: "zh-Hans-CN", stored: ["zh-Hans-CN"], language: .chineseSimplified),
             Reading(testDescription: "an unshipped language", stored: ["it"], language: .english)
         ]
 
-        static let windows: [AppLanguage: (one: String, two: String)] = [
-            .english: ("1 window", "2 windows"), .german: ("1 Fenster", "2 Fenster"),
-            .spanish: ("1 ventana", "2 ventanas"), .french: ("1 fenêtre", "2 fenêtres"),
-            .japanese: ("1個のウインドウ", "2個のウインドウ"), .korean: ("윈도우 1개", "윈도우 2개"),
-            .portuguese: ("1 janela", "2 janelas"), .russian: ("1 окно", "2 окна"),
-            .chineseSimplified: ("1 个窗口", "2 个窗口")
+        /// Every tag System Settings may write for Traditional Chinese.
+        static let traditionalChineseTags = ["zh-Hant", "zh-Hant-TW", "zh-Hant-HK", "zh-TW", "zh-HK"]
+
+        /// Upstream ships these; a choice saved by an earlier build may still hold one.
+        static let removedLanguages = [
+            "de", "es", "fr", "ja", "ko", "pt", "ru", "zh-Hans", "de-DE", "pt-BR", "zh-Hans-CN", "zh-CN"
         ]
 
-        static let rootSearchTerms: [(key: String, french: String)] = [
-            ("Pop to Root Search", "Revenir à la recherche principale"),
-            ("Pop to root", "Revenir à la recherche principale"),
-            ("Close window and pop to root", "Fermer la fenêtre et revenir à la recherche principale"),
-            ("Hidden from root search", "Masqué de la recherche principale"),
-            ("Hide from Root Search", "Masquer de la recherche principale"),
-            ("Show in root search", "Afficher dans la recherche principale")
+        static let windows: [AppLanguage: (one: String, two: String)] = [
+            .english: ("1 window", "2 windows"),
+            .chineseTraditional: ("1 個視窗", "2 個視窗")
+        ]
+
+        static let rootSearchTerms: [(key: String, chinese: String)] = [
+            ("Pop to Root Search", "返回主搜尋"),
+            ("Pop to root", "返回主搜尋"),
+            ("Close window and pop to root", "關閉視窗並返回主搜尋"),
+            ("Hidden from root search", "已從主搜尋中隱藏"),
+            ("Hide from Root Search", "從主搜尋中隱藏"),
+            ("Show in root search", "在主搜尋中顯示")
         ]
 
         /// No view shows a bare "Installed" or "On", so the word these labels share is spelled out.
-        private static let installed = [
-            "de": "Installiert", "es": "Instalado", "ja": "インストール済み", "ko": "설치됨", "pt": "Instalado",
-            "ru": "Установлено", "zh-Hans": "已安装"
-        ]
-        private static let on = [
-            "de": "Ein", "es": "Activado", "ja": "オン", "ko": "켜짐", "pt": "Ativado", "ru": "Вкл.",
-            "zh-Hans": "开启"
-        ]
+        private static let installed = ["zh-Hant": "已安裝"]
+        private static let on = ["zh-Hant": "開啟"]
 
         static let contextualLabels = [
+            ContextualLabel(key: "applications-empty", source: "Nothing here yet."),
+            ContextualLabel(key: "system-settings-empty", source: "Nothing here yet."),
+            ContextualLabel(key: "system-actions-empty", source: "Nothing here yet."),
+            ContextualLabel(key: "commands-empty", source: "Nothing here yet."),
+            ContextualLabel(key: "apple-shortcuts-empty", source: "Nothing here yet."),
+            ContextualLabel(key: "snippets-use-default-folder", source: "Use Default"),
+            ContextualLabel(key: "notes-use-default-folder", source: "Use Default"),
+            ContextualLabel(key: "dictation-model-installed", source: "Installed", overrides: installed),
+            ContextualLabel(key: "dictation-language-auto", source: "Auto"),
+            ContextualLabel(key: "ai-installed-tools", source: "Installed", overrides: installed),
+            ContextualLabel(key: "window-position-center", source: "Center"),
+            ContextualLabel(key: "ai-pinned-conversations", source: "Pinned"),
+            ContextualLabel(key: "ai-system-prompt-on", source: "On", overrides: on),
+            ContextualLabel(key: "ai-system-prompt-off", source: "Off"),
+            ContextualLabel(key: "ai-web-search-on", source: "On", overrides: on),
+            ContextualLabel(key: "ai-web-search-off", source: "Off"),
+            ContextualLabel(key: "reasoning-effort-low", source: "Low"),
+            ContextualLabel(key: "reasoning-effort-medium", source: "Medium"),
+            ContextualLabel(key: "reasoning-effort-high", source: "High"),
+            ContextualLabel(key: "emoji-skin-tone-light", source: "Light"),
             ContextualLabel(
-                key: "applications-empty", source: "Nothing here yet.",
-                overrides: ["fr": "Aucune application à afficher."]),
-            ContextualLabel(
-                key: "system-settings-empty", source: "Nothing here yet.",
-                overrides: ["fr": "Aucun réglage système à afficher."]),
-            ContextualLabel(
-                key: "system-actions-empty", source: "Nothing here yet.",
-                overrides: ["fr": "Aucune action système à afficher."]),
-            ContextualLabel(
-                key: "commands-empty", source: "Nothing here yet.",
-                overrides: ["fr": "Aucune commande à afficher."]),
-            ContextualLabel(
-                key: "apple-shortcuts-empty", source: "Nothing here yet.",
-                overrides: ["fr": "Aucun raccourci à afficher."]),
-            ContextualLabel(
-                key: "snippets-use-default-folder", source: "Use Default",
-                overrides: ["fr": "Utiliser le dossier par défaut"]),
-            ContextualLabel(
-                key: "notes-use-default-folder", source: "Use Default",
-                overrides: ["fr": "Utiliser le dossier par défaut"]),
-            ContextualLabel(
-                key: "dictation-model-installed", source: "Installed",
-                overrides: installed.merging(["fr": "Installé"]) { $1 }),
-            ContextualLabel(
-                key: "dictation-language-auto", source: "Auto", overrides: ["fr": "Détection automatique"]),
-            ContextualLabel(
-                key: "ai-installed-tools", source: "Installed",
-                overrides: installed.merging(["fr": "Outils installés"]) { $1 }),
-            ContextualLabel(key: "window-position-center", source: "Center", overrides: ["fr": "Centre"]),
-            ContextualLabel(key: "ai-pinned-conversations", source: "Pinned", overrides: ["fr": "Épinglées"]),
-            ContextualLabel(
-                key: "ai-system-prompt-on", source: "On", overrides: on.merging(["fr": "Activées"]) { $1 }),
-            ContextualLabel(key: "ai-system-prompt-off", source: "Off", overrides: ["fr": "Désactivées"]),
-            ContextualLabel(
-                key: "ai-web-search-on", source: "On", overrides: on.merging(["fr": "Activée"]) { $1 }),
-            ContextualLabel(key: "ai-web-search-off", source: "Off", overrides: ["fr": "Désactivée"]),
-            ContextualLabel(
-                key: "reasoning-effort-low", source: "Low", overrides: ["es": "Bajo", "pt": "Baixo"]),
-            ContextualLabel(
-                key: "reasoning-effort-medium", source: "Medium",
-                overrides: ["es": "Medio", "fr": "Moyen", "pt": "Médio"]),
-            ContextualLabel(
-                key: "reasoning-effort-high", source: "High",
-                overrides: ["es": "Alto", "fr": "Élevé", "pt": "Alto"]),
-            ContextualLabel(
-                key: "emoji-skin-tone-light", source: "Light",
-                overrides: ["fr": "Claire", "ja": "明るい", "ko": "밝은 피부색", "ru": "Светлый"]),
-            ContextualLabel(
-                key: "emoji-skin-tone-medium", source: "Medium",
-                overrides: [
-                    "es": "Medio", "ja": "中間", "ko": "중간 피부색", "pt": "Médio", "ru": "Средний", "zh-Hans": "中等"
-                ]),
-            ContextualLabel(
-                key: "emoji-skin-tone-dark", source: "Dark",
-                overrides: ["fr": "Foncée", "ja": "濃い", "ko": "어두운 피부색", "ru": "Тёмный"])
-        ]
-
-        static let frenchLabels = [
-            ("Medium", "Moyenne"), ("High", "Élevée"), ("Light", "Clair"), ("Dark", "Sombre"),
-            ("Time", "Heure"),
-            ("Center", "Centrer"), ("Pinned", "Épinglés"), ("Off", "Désactivé"),
-            ("Untitled", "Sans titre")
+                key: "emoji-skin-tone-medium", source: "Medium", overrides: ["zh-Hant": "中等"]),
+            ContextualLabel(key: "emoji-skin-tone-dark", source: "Dark")
         ]
 
         // MARK: Reading a stored list
@@ -141,6 +98,50 @@ extension SettingsSuite {
             #expect(
                 AppLanguage(storedPreferences: reading.stored, systemPreferences: reading.system)
                     == reading.language)
+        }
+
+        /// E1
+        @Test func onlyEnglishAndTraditionalChineseAreOffered() {
+            #expect(AppLanguage.allCases.map(\.rawValue) == ["en", "zh-Hant"])
+            #expect(AppLanguage.allCases.map(\.title) == ["English", "繁體中文"])
+        }
+
+        /// E2
+        @Test(arguments: traditionalChineseTags)
+        func everyTraditionalChineseTagReadsAsTraditionalChinese(_ tag: String) {
+            #expect(AppLanguage(storedPreferences: nil, systemPreferences: [tag]) == .chineseTraditional)
+            #expect(AppLanguage(storedPreferences: [tag]) == .chineseTraditional)
+        }
+
+        /// E4, E5. The stored choice still wins over a Traditional Chinese Mac, and reads as English.
+        @Test(arguments: removedLanguages)
+        func aRemovedLanguageFallsBackToEnglish(_ tag: String) {
+            #expect(AppLanguage(rawValue: tag) == nil)
+            #expect(AppLanguage(storedPreferences: nil, systemPreferences: [tag]) == .english)
+            #expect(AppLanguage(storedPreferences: [tag], systemPreferences: ["zh-Hant-TW"]) == .english)
+        }
+
+        /// E4, E5
+        @MainActor
+        @Test(arguments: ["de", "zh-Hans"])
+        func aSavedRemovedLanguageOpensInEnglishAndCanBeChanged(_ tag: String) throws {
+            let scratch = try ScratchDefaults()
+            scratch.defaults.set([tag], forKey: AppSettingsKey.language.rawValue)
+            let settings = AppSettings(defaults: scratch.defaults, domain: scratch.name)
+            #expect(settings.language == .english)
+            settings.language = .chineseTraditional
+            #expect(
+                AppSettings(defaults: scratch.defaults, domain: scratch.name).language
+                    == .chineseTraditional)
+        }
+
+        /// E6
+        @Test(arguments: [
+            ("en" as SettingsFileJSON, AppLanguage.english), ("zh-Hant", .chineseTraditional),
+            ("de", nil), ("zh-Hans", nil), ("zh-TW", nil)
+        ])
+        func theSettingsFileAcceptsOnlyShippedLanguages(_ json: SettingsFileJSON, _ expected: AppLanguage?) {
+            #expect(AppLanguage(settingsJSON: json) == expected)
         }
 
         @Test(arguments: AppLanguage.allCases)
@@ -155,7 +156,7 @@ extension SettingsSuite {
 
         @Test(arguments: AppLanguage.allCases)
         func eachChoiceLaunchesIntoItsOwnLocalization(_ language: AppLanguage) {
-            let shipped = ["en", "de", "es", "fr", "ja", "ko", "pt", "ru", "zh-Hans"]
+            let shipped = ["en", "zh-Hant"]
             #expect(
                 Bundle.preferredLocalizations(from: shipped, forPreferences: [language.rawValue]).first
                     == language.rawValue)
@@ -201,13 +202,13 @@ extension SettingsSuite {
             #expect(prompt.contains("Tinycast"))
         }
 
-        @Test(arguments: [AppLanguage.english, .french], rootSearchTerms)
+        @Test(arguments: AppLanguage.allCases, rootSearchTerms)
         func rootSearchTerminologyIsPreserved(
-            _ language: AppLanguage, _ term: (key: String, french: String)
+            _ language: AppLanguage, _ term: (key: String, chinese: String)
         ) throws {
             let label = try Self.strings(for: language).localizedString(
                 forKey: term.key, value: nil, table: nil)
-            #expect(label == (language == .french ? term.french : term.key))
+            #expect(label == (language == .chineseTraditional ? term.chinese : term.key))
         }
 
         @Test(arguments: AppLanguage.allCases, contextualLabels)
@@ -219,25 +220,9 @@ extension SettingsSuite {
             #expect(bundle.localizedString(forKey: label.key, value: nil, table: nil) == expected)
         }
 
-        @Test(arguments: frenchLabels)
-        func aFrenchLabelResolvesInItsContext(_ key: String, _ french: String) throws {
-            #expect(
-                try Self.strings(for: .french).localizedString(forKey: key, value: nil, table: nil) == french)
-        }
-
-        @Test(arguments: [(0, "message envoyé"), (1, "message envoyé"), (2, "messages envoyés")])
-        func theFrenchContextAnnouncementAgreesWithItsCount(_ count: Int, _ suffix: String) throws {
-            let fill = "50 %"
-            let announcement = String(
-                localized: "Context \(fill), \(count) of \(count) messages sent",
-                bundle: try Self.strings(for: .french),
-                locale: Locale(identifier: "fr"))
-            #expect(announcement.hasSuffix(suffix))
-        }
-
         @Test(arguments: [
             (AppLanguage.english, "1 window · 2 displays", "2 windows · 1 display"),
-            (.russian, "1 окно · 2 дисплея", "2 окна · 1 дисплей")
+            (.chineseTraditional, "1 個視窗 · 2 個顯示器", "2 個視窗 · 1 個顯示器")
         ])
         func pluralSubstitutionsSelectEachArgumentIndependently(
             _ language: AppLanguage, _ secondPlural: String, _ secondSingular: String
@@ -253,17 +238,14 @@ extension SettingsSuite {
                     == secondSingular)
         }
 
-        @Test func fullDiskAccessMatchesRussianSystemSettings() throws {
-            let bundle = try Self.strings(for: .russian)
-            #expect(String(localized: "Full Disk Access", bundle: bundle) == "Полный доступ к\u{00A0}диску")
-        }
-
-        @Test(arguments: [(5, "5 окон"), (21, "21 окно")])
-        func russianSelectsManyAndOneByItsOwnRules(_ count: Int, _ expected: String) throws {
-            let text = String(
-                localized: "\(count) windows", bundle: try Self.strings(for: .russian),
-                locale: Locale(identifier: "ru"))
-            #expect(text == expected)
+        /// Names macOS prints itself, so instructions match what System Settings shows.
+        @Test(arguments: [
+            ("Full Disk Access", "完全取用磁碟"), ("Accessibility", "輔助使用"),
+            ("System Settings", "系統設定")
+        ])
+        func systemNamesMatchTraditionalChineseMacOS(_ key: String, _ expected: String) throws {
+            let bundle = try Self.strings(for: .chineseTraditional)
+            #expect(bundle.localizedString(forKey: key, value: nil, table: nil) == expected)
         }
 
         private static func strings(for language: AppLanguage) throws -> Bundle {

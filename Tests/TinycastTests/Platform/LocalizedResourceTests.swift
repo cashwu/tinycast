@@ -6,7 +6,7 @@ import Testing
 extension PlatformSuite {
     @Suite("Localized Resources")
     struct LocalizedResourceTests {
-        static let languages = ["en", "de", "es", "fr", "ja", "ko", "pt", "ru", "zh-Hans"]
+        static let languages = ["en", "zh-Hant"]
 
         /// Built per language, since a resource's bundle and locale are fixed when it is made.
         struct Resource: CustomTestStringConvertible, Sendable {
@@ -36,6 +36,11 @@ extension PlatformSuite {
                 Resource(testDescription: "a literal percent sign", value: "Set Volume to 25%")
             ] + [1, 2, 5].map { Resource(testDescription: "a plural of \($0)", value: "\($0) hidden items") }
         }()
+
+        /// E8
+        @Test func theAppBundleShipsNoOtherLanguage() {
+            #expect(Set(Bundle.tinycast.localizations).subtracting(["Base"]) == Set(Self.languages))
+        }
 
         @Test(arguments: languages)
         func theAppBundleLocalizesEachLanguage(_ language: String) {

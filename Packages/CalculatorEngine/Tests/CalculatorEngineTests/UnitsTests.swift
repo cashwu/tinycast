@@ -5,11 +5,12 @@ import Testing
 
 @Suite("Units")
 struct UnitsTests {
-    @Test(
-        arguments: [
-            ("de", "Uhrzeit"), ("en", "Time"), ("es", "Hora"), ("fr", "Durée"), ("ja", "時刻"),
-            ("ko", "시간"), ("pt", "Hora"), ("ru", "Время"), ("zh-Hans", "时间")
-        ])
+    /// E8
+    @Test func theEngineShipsOnlyEnglishAndTraditionalChinese() {
+        #expect(Set(Bundle.module.localizations) == ["en", "zh-Hant"])
+    }
+
+    @Test(arguments: [("en", "Time"), ("zh-Hant", "時間")])
     func theTimeUnitCategoryUsesItsOwnTranslation(_ language: String, _ expected: String) throws {
         let table = try #require(Bundle.module.url(forResource: language, withExtension: "lproj"))
         let bundle = try #require(Bundle(url: table))

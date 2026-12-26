@@ -51,6 +51,7 @@ tinycast/
 - 保持自動更新停用（`AppCore` 建立 `UpdateCheckStore` 時指定 `.development`），不改更新功能的其他程式碼；介面上的更新入口依 `updatesItself` 隱藏，並從設定搜尋移除。原因：更新來源是上游的正式版，安裝後會蓋掉這個 fork 的功能；要更新就合併上游後重新建置。
 - 保持 iCloud 同步停用：沒有 iCloud 權限的建置會在啟動時關閉開關（`CloudSyncAvailability.keepsSyncOn`），`SettingsSection.tabs` 與設定搜尋的 `entries` 不列出 iCloud Sync 頁。`Features/CloudSync/` 與各功能的 `SyncSource` 保留不刪。原因：本機憑證拿不到 iCloud 權限；這些程式碼上游常改，刪掉後每次合併都會衝突。
 - 保持 Raycast 匯出檔（`.rayconfig`）的匯入入口隱藏：備份頁的區段（`BackupSettingsView.offersRaycastImport`）、設定搜尋的項目、啟動器的指令（`AppIndex.hiddenCommands` 的初始值）與歡迎導覽的匯入頁（`OnboardingModel.Step.allCases`）。匯入的程式碼保留不刪；指令頁的「Import Raycast Scripts」是另一個功能，不隱藏。原因：使用者不需要這些入口，保留程式碼可以減少合併衝突。
+- 介面只保留英文與繁體中文（[設計](docs/superpowers/specs/2026-12-26-languages.md)）。合併上游時移除其他語系的翻譯與表情符號關鍵字，並依設計文件的術語補齊新增字串的繁中。原因：使用者只需要這兩種語言；上游沒有繁中，新字串不補就會夾雜英文。
 - 衝突牽涉行為取捨時，說明兩邊的差異並由使用者決定。
 
 ## 開發流程

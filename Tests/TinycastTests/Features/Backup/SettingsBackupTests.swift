@@ -29,6 +29,24 @@ extension BackupSuite {
             #expect(received == report)
         }
 
+        @Test(arguments: ["zh-Hans", "de"])
+        @MainActor func removedLanguageIsSkippedWhileOtherSettingsApply(_ removed: String) throws {
+            let preferences = try ScratchDefaults("removed-language")
+            let settings = AppSettings(defaults: preferences.defaults, domain: preferences.name)
+            settings.language = .chineseTraditional
+            #expect(settings.interfaceSize != .large)
+            var data = SettingsBackup.SettingsData()
+            data.language = removed
+            data.interfaceSize = InterfaceSize.large.rawValue
+            #expect(SettingsBackup().applySettings(data, to: settings) == 1)
+            #expect(settings.language == .chineseTraditional)
+            #expect(settings.interfaceSize == .large)
+
+            data.language = AppLanguage.english.rawValue
+            #expect(SettingsBackup().applySettings(data, to: settings) == 2)
+            #expect(settings.language == .english)
+        }
+
         @Test @MainActor func reviewSeparatesConsentPermissionsAndOptionalResults() throws {
             let preferences = try ScratchDefaults("import-review")
             let settings = AppSettings(defaults: preferences.defaults, domain: preferences.name)

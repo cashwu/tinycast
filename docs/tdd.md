@@ -109,13 +109,15 @@ set app_version (git tag --merged HEAD | string match -rg '^v(\d+\.\d+\.\d+)$' |
 set upstream_build (gh run list -R abue-ammar/tinycast -w release.yml -L 100 --json number,displayTitle,conclusion -q ".[] | select(.conclusion == \"success\" and (.displayTitle | startswith(\"Tinycast $app_version · stable\"))) | .number" | head -1)
 set suffix ''
 if string match -rq '^\d+$' -- "$upstream_build"
-    xcodebuild build -project Tinycast.xcodeproj -scheme Tinycast -configuration Release -destination "platform=macOS,arch=arm64" -derivedDataPath build/Release -xcconfig Config/Local.xcconfig MARKETING_VERSION=$app_version CURRENT_PROJECT_VERSION=$upstream_build.(date +%Y%m%d)$suffix -quiet
+    xcodebuild clean -project Tinycast.xcodeproj -scheme Tinycast -configuration Release -destination "platform=macOS,arch=arm64" -derivedDataPath build/Release -quiet
+    and xcodebuild build -project Tinycast.xcodeproj -scheme Tinycast -configuration Release -destination "platform=macOS,arch=arm64" -derivedDataPath build/Release -xcconfig Config/Local.xcconfig MARKETING_VERSION=$app_version CURRENT_PROJECT_VERSION=$upstream_build.(date +%Y%m%d)$suffix -quiet
     and codesign --verify --deep --strict build/Release/Build/Products/Release/Tinycast.app
 else
     echo '查不到上游 build 號，沒有建置'
 end
 ```
 
+- 建置前先 clean，它只刪除 `build/Release` 中的建置產物，不影響其他檔案。原因：增量建置不會刪除已移除語系的 `.lproj` 與表情符號關鍵字，它們會跟著裝進日常版本。
 - 版本號以參數傳入，不寫進專案檔。原因：專案檔的版本固定是 `0.1.0`，改了會增加合併衝突。
 - 從已 commit、沒有未提交修改的狀態建置，安裝後在該 commit 打附註 tag（`git tag -a`）。原因：tag 要能對應到實際安裝的程式碼。
 - tag 不用 `v` 開頭。原因：`vX.Y.Z` 保留給上游，同步和每日檢查都靠它判斷版本。push tag 和 `git push` 一樣，要先取得使用者同意。

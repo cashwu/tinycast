@@ -90,19 +90,18 @@ extension EmojiSuite {
         }
 
         @Test(arguments: [
-            ("poulet", "🐔"), ("gateau", "🎂"), ("gâteau d'anniversaire", "🎂"), ("allemagne", "🇩🇪"),
-            ("ねこ", "🐱"), ("ネコ", "🐱"), ("寿司", "🍣")
+            ("雞", "🐔"), ("蛋糕", "🎂"), ("生日蛋糕", "🎂"), ("德國", "🇩🇪"), ("壽司", "🍣")
         ])
-        func frenchAndJapaneseTermsRankInTheFirstThree(_ query: String, _ glyph: String) async {
+        func traditionalChineseTermsRankInTheFirstThree(_ query: String, _ glyph: String) async {
             let index = EmojiIndex()
-            await index.load(languages: ["fr-FR", "ja-JP", "en-US"])
+            await index.load(languages: ["zh-Hant-TW", "en-US"])
             #expect(index.search(query, frequent: frequent).prefix(3).contains { $0.glyph == glyph })
         }
 
         @Test func aLocalizedKeywordReachesEveryGlyphItAnnotates() async {
             let index = EmojiIndex()
-            await index.load(languages: ["fr-FR", "ja-JP", "en-US"])
-            #expect(index.search("poulet", frequent: frequent).contains { $0.glyph == "🍗" })
+            await index.load(languages: ["zh-Hant-TW", "en-US"])
+            #expect(index.search("雞腿", frequent: frequent).contains { $0.glyph == "🍗" })
         }
 
         @Test(arguments: ["chicken", "birthday", "party", "pray", "red heart", "hand waving", "cat"])
@@ -110,7 +109,7 @@ extension EmojiSuite {
             let english = EmojiIndex()
             let multilingual = EmojiIndex()
             await english.load()
-            await multilingual.load(languages: ["fr-FR", "ja-JP", "en-US"])
+            await multilingual.load(languages: ["zh-Hant-TW", "en-US"])
             #expect(
                 multilingual.search(query, frequent: frequent).prefix(5).map(\.glyph)
                     == english.search(query, frequent: frequent).prefix(5).map(\.glyph))
@@ -124,10 +123,11 @@ extension EmojiSuite {
             #expect(english.entries.map(\.keywords) == catalog.entries.map(\.keywords))
         }
 
-        @Test(arguments: [("猫", "🐱"), ("汉堡", "🍔"), ("cat", "🐱")])
-        func simplifiedChineseAndEnglishTermsRankTogether(_ query: String, _ glyph: String) async {
+        /// E7
+        @Test(arguments: [("貓", "🐱"), ("漢堡", "🍔"), ("cat", "🐱")])
+        func traditionalChineseAndEnglishTermsRankTogether(_ query: String, _ glyph: String) async {
             let index = EmojiIndex()
-            await index.load(languages: ["zh-Hans-CN", "en-US"])
+            await index.load(languages: ["zh-Hant-HK", "en-US"])
             #expect(index.search(query, frequent: frequent).prefix(3).contains { $0.glyph == glyph })
         }
 
