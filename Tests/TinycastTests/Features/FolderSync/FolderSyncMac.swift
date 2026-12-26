@@ -49,7 +49,14 @@ final class FolderSyncMac {
 
     let name: String
     var time = FolderSyncMac.day
-    var isAIEnabled = true
+    var isAIEnabled: Bool {
+        get { settings.aiEnabled }
+        set { settings.aiEnabled = newValue }
+    }
+    /// Whether what settings.json names syncs too; without it, this Mac is as an older version was.
+    private(set) var syncsSettings: Bool
+    /// Settings this Mac's version doesn't have yet.
+    var unknownSettings: Set<SettingsFileKey> = []
     private(set) var waits: [Duration] = []
     /// Those that weren't cancelled.
     private(set) var endedWaits: [Duration] = []
@@ -57,6 +64,8 @@ final class FolderSyncMac {
     var beforeApply: () -> Void = {}
     /// Wraps a source, to act at a chosen moment of a sync.
     var wrap: (any FolderSyncSource) -> any FolderSyncSource = { $0 }
+    /// Runs once a session has its sources, before it reads any.
+    var onSources: () -> Void = {}
 
     let shared: SharedFolder
     private let scratch: ScratchDirectory
@@ -69,10 +78,18 @@ final class FolderSyncMac {
     private(set) var fallbacks: FallbackStore
     private(set) var aliases: AliasStore
     private(set) var hotKeys: HotKeyManager
+    private(set) var visibility: VisibilityStore
+    private(set) var layouts: WindowLayoutStore
+    private(set) var rooms: RoomStore
+    private(set) var sizes: CustomWindowSizeStore
+    /// What the launcher lists, and where LaunchServices finds an app: real places that can be gone.
+    let index = Index()
+    var launchServices: [String: URL] = [:]
     private(set) var hotKeySource: HotKeySyncSource?
     private(set) var session: FolderSyncSession?
     private(set) var settings: AppSettings
     private(set) var coordinator: FolderSyncCoordinator?
+    private(set) var sourceCount = 0
     /// How often a sync got as far as applying.
     private(set) var syncs = 0
     private(set) var messages: [String] = []
@@ -85,11 +102,13 @@ final class FolderSyncMac {
     var fileName: String { FolderSyncDocument.fileName(for: store.state.deviceID) }
     var stateFile: URL { stateDirectory.appending(path: "state.json") }
     var stateDirectory: URL { scratch.url.appending(path: "State", directoryHint: .isDirectory) }
+    var quicklinkDatabase: URL { scratch.url.appending(path: "quicklinks.sqlite3") }
     /// What the user chose: a link, so going offline doesn't look like choosing another folder.
     var folder: URL { scratch.url.appending(path: "Synced", directoryHint: .notDirectory) }
 
-    init(_ name: String, in shared: SharedFolder) async throws {
+    init(_ name: String, in shared: SharedFolder, syncsSettings: Bool = false) async throws {
         self.name = name
+        self.syncsSettings = syncsSettings
         self.shared = shared
         scratch = try ScratchDirectory("folder-sync-\(name)")
         preferences = try ScratchDefaults("folder-sync-\(name)")
@@ -104,6 +123,11 @@ final class FolderSyncMac {
         aliases = AliasStore(defaults: preferences.defaults)
         hotKeys = HotKeyManager(defaults: preferences.defaults, center: FakeHotKeyCenter())
         settings = AppSettings(defaults: preferences.defaults, domain: preferences.name)
+        visibility = VisibilityStore(defaults: preferences.defaults)
+        layouts = WindowLayoutStore(defaults: preferences.defaults)
+        rooms = RoomStore(defaults: preferences.defaults)
+        sizes = CustomWindowSizeStore(defaults: preferences.defaults)
+        settings.aiEnabled = true
         // Ordered by name, as the smaller identifier wins a tie.
         store.state.deviceID = "\(String(repeating: name, count: 8))-0000-4000-8000-000000000000"
         try FileManager.default.createSymbolicLink(at: folder, withDestinationURL: shared.url)
@@ -132,7 +156,29 @@ final class FolderSyncMac {
         fallbacks = FallbackStore(defaults: preferences.defaults)
         aliases = AliasStore(defaults: preferences.defaults)
         hotKeys = HotKeyManager(defaults: preferences.defaults, center: FakeHotKeyCenter())
+        visibility = VisibilityStore(defaults: preferences.defaults)
+        layouts = WindowLayoutStore(defaults: preferences.defaults)
+        rooms = RoomStore(defaults: preferences.defaults)
+        sizes = CustomWindowSizeStore(defaults: preferences.defaults)
         load()
+    }
+
+    /// Quits a version that knew nothing of what settings.json names, and launches this one on its state.
+    func upgrade() async throws {
+        #expect(store.state.widened.isEmpty)
+        store.recordQuit(at: time)
+        var state = try #require(
+            try JSONSerialization.jsonObject(with: Data(contentsOf: stateFile)) as? [String: Any])
+        state["widened"] = nil
+        var entries = try #require(state["entries"] as? [[String: Any]])
+        for index in entries.indices { entries[index]["isAbsent"] = nil }
+        state["entries"] = entries
+        try JSONSerialization.data(withJSONObject: state).write(to: stateFile)
+        let known = (store.state.deviceID, entries.count)
+        syncsSettings = true
+        await relaunch()
+        // An unreadable state would start over under a new identifier, with nothing in it.
+        try #require((store.state.deviceID, store.state.entries.count) == known)
     }
 
     private func load() {
@@ -140,8 +186,28 @@ final class FolderSyncMac {
         presets.load()
         quickActions.load()
         hotKeys.load(
-            customCommandIDs: [], quicklinkIDs: Set(quicklinks.quicklinks.map(\.id)), windowLayoutIDs: [],
-            windowRoomIDs: [], customWindowSizeIDs: [], quickActionIDs: Set(quickActions.actions.map(\.id)))
+            customCommandIDs: [], quicklinkIDs: Set(quicklinks.quicklinks.map(\.id)),
+            windowLayoutIDs: Set(layouts.layouts.map(\.id)), windowRoomIDs: Set(rooms.rooms.map(\.id)),
+            customWindowSizeIDs: Set(sizes.sizes.map(\.id)),
+            quickActionIDs: Set(quickActions.actions.map(\.id)))
+        hotKeys.dictationHoldToTalk = settings.dictationMode == .pushToTalk
+        followSettings()
+    }
+
+    /// Takes over what depends on a setting only once its change is observed, as `AppCore` does.
+    private func followSettings() {
+        withObservationTracking {
+            _ = settings.dictationMode
+            _ = settings.hyperKeyIncludesShift
+        } onChange: { [weak self, settings] in
+            Task { @MainActor in
+                guard let self, settings === self.settings else { return }
+                self.followSettings()
+                self.hotKeys.dictationHoldToTalk = settings.dictationMode == .pushToTalk
+                guard settings.hyperKey != .none else { return }
+                self.hotKeys.retargetHyperBindings(includesShift: settings.hyperKeyIncludesShift)
+            }
+        }
     }
 
     /// Syncs, then starts over as if the app had ended after applying and before saving anything more.
@@ -175,10 +241,18 @@ final class FolderSyncMac {
     }
 
     func launch() {
-        let coordinator = makeCoordinator()
-        self.coordinator = coordinator
-        coordinator.appIndexDidScan()
+        open()
+        coordinator?.appIndexDidScan()
     }
+
+    /// Runs `body` before the first scan is done, while the state isn't open yet.
+    func launch(beforeScanEnds body: () throws -> Void) throws {
+        open()
+        try body()
+        coordinator?.appIndexDidScan()
+    }
+
+    private func open() { coordinator = makeCoordinator() }
 
     /// What the app does when the setting changes.
     func choose(_ folder: URL?) {
@@ -220,14 +294,21 @@ final class FolderSyncMac {
     }
 
     private func makeSources() -> FolderSyncCoordinator.Sources {
-        let owners = FolderSyncOwners(quicklinks: quicklinks, quickActions: quickActions)
         let home = scratch.url
+        let owners = FolderSyncOwners(
+            quicklinks: quicklinks, quickActions: quickActions,
+            settingsItems: syncsSettings
+                ? FolderSyncOwners.SettingsItems(
+                    layouts: layouts, rooms: rooms, sizes: sizes,
+                    installedEntries: { [index] in index.entries },
+                    locateApp: { [weak self] in self?.launchServices[$0] })
+                : nil)
         let lists = LauncherListSyncSource(
             favorites: favorites, fallbacks: fallbacks,
             entryKeys: { SyncEntryKey(snippetFolder: home, homeDirectory: home) })
         let hotKeySource = HotKeySyncSource(hotKeys: hotKeys, owners: owners)
         self.hotKeySource = hotKeySource
-        let sources: [any FolderSyncSource] = [
+        var sources: [any FolderSyncSource] = [
             hotKeySource, AliasSyncSource(aliases: aliases, owners: owners),
             RecordFolderSyncSource.quicklinks(quicklinks, aliases: aliases, hotKeys: hotKeys),
             RecordFolderSyncSource.chatPresets(
@@ -235,6 +316,13 @@ final class FolderSyncMac {
             RecordFolderSyncSource.quickActions(quickActions, aliases: aliases, hotKeys: hotKeys),
             ListFolderSyncSource.favorites(lists), ListFolderSyncSource.fallbacks(lists)
         ]
+        if syncsSettings {
+            sources += [
+                HiddenItemsSyncSource(visibility: visibility, owners: owners),
+                SettingsFolderSyncSource(bindings: makeBindings())
+            ]
+        }
+        sourceCount = sources.count
         let watched = sources.map { source in
             wrap(
                 WatchedSource(source) { [weak self] in
@@ -243,10 +331,106 @@ final class FolderSyncMac {
                     beforeApply()
                 })
         }
+        onSources()
         return (watched, hotKeySource)
     }
 
+    /// The shipped bindings, over this Mac's own stores.
+    private func makeBindings() -> SettingsBindingSet {
+        let defaults = preferences.defaults
+        let shortcuts = HotKeySettingsFile(hotKeys: hotKeys)
+        let launcher = LauncherSettingsFile(
+            installedEntries: { [index] in index.entries }, aliases: aliases, visibility: visibility,
+            shortcuts: shortcuts, defaults: defaults)
+        let bindings = SettingsFileSchema.bindings(
+            settings: settings, ai: AISettingsStore(defaults: defaults),
+            quickActions: QuickActionSettingsStore(defaults: defaults), shortcuts: shortcuts,
+            launcher: launcher,
+            windowManagement: WindowManagementSettingsFile(
+                sizes: sizes, layouts: layouts, rooms: rooms, aliases: aliases, shortcuts: shortcuts))
+        return SettingsBindingSet(
+            bindings: bindings.filter { !unknownSettings.contains($0.key) }, commit: shortcuts.commit,
+            launcher: launcher)
+    }
+
+    // MARK: Apps
+
+    @MainActor
+    @Observable
+    final class Index {
+        var entries: [AppEntry] = []
+    }
+
+    private func place(of bundleID: String) -> URL {
+        scratch.url.appending(path: "Applications/\(bundleID).app", directoryHint: .isDirectory)
+    }
+
+    /// Puts an app on disk and lets the launcher and LaunchServices find it.
+    func install(_ bundleID: String) throws {
+        let url = place(of: bundleID)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        launchServices[bundleID] = url
+        list(bundleID, at: url, kind: .application)
+    }
+
+    func list(_ bundleID: String, at url: URL, kind: AppEntry.Kind) {
+        index.entries.removeAll { $0.bundleID == bundleID }
+        index.entries.append(
+            AppEntry(id: url.path, name: bundleID, url: url, bundleID: bundleID, kind: kind))
+    }
+
+    /// Takes an app off the disk; the launcher and LaunchServices go on naming its place.
+    func removeFromDisk(_ bundleID: String) throws {
+        try FileManager.default.removeItem(at: place(of: bundleID))
+    }
+
+    /// What the app does once a scan is done: apps that are gone lose their hotkeys.
+    func scan() {
+        func isThere(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+        index.entries.removeAll { $0.kind == .application && !isThere($0.url) }
+        launchServices = launchServices.filter { isThere($0.value) }
+        for bundleID in hotKeys.removeAppBindings(where: { launchServices[$0] == nil }) {
+            appWasRemoved(bundleID, clearing: [.hotKeys])
+        }
+    }
+
+    /// What uninstalling with Tinycast clears.
+    func clearReferences(to bundleID: String) {
+        hotKeys.setBinding(nil, for: .app(bundleID: bundleID))
+        visibility.removeItemKeys([bundleID])
+        aliases.removeKeys([bundleID])
+        appWasRemoved(bundleID, clearing: [.hotKeys, .aliases, .hiddenItems])
+    }
+
+    /// As its coordinator passes it on, where a test syncs without one.
+    private func appWasRemoved(_ bundleID: String, clearing cleared: Set<FolderSyncSourceID>) {
+        if let coordinator {
+            coordinator.appWasRemoved(bundleID, clearing: cleared)
+        } else {
+            let session = session ?? makeSession()
+            self.session = session
+            session.markAbsent(FolderSyncCoordinator.items(of: bundleID, in: cleared))
+        }
+    }
+
+    func bind(app bundleID: String, to digit: Int?) {
+        hotKeys.setBinding(digit.map(Self.command), for: .app(bundleID: bundleID))
+    }
+
+    func hotKey(app bundleID: String) -> HotKeyBinding? { hotKeys.binding(for: .app(bundleID: bundleID)) }
+
+    func setHidden(_ isHidden: Bool, _ key: String) { visibility.setItemVisible(!isHidden, forKey: key) }
+
+    func isHidden(_ key: String) -> Bool { !visibility.isItemVisible(key: key) }
+
     // MARK: The network
+
+    /// The chosen folder isn't there, until `findFolder`.
+    func loseFolder() throws { try FileManager.default.removeItem(at: folder) }
+
+    func findFolder() throws {
+        try FileManager.default.createSymbolicLink(at: folder, withDestinationURL: shared.url)
+    }
 
     func goOffline() throws {
         let copy = shared.privateCopy(for: name)
@@ -326,6 +510,8 @@ private final class WatchedSource: FolderSyncSource {
     private let beforeApply: () -> Void
     var id: FolderSyncSourceID { source.id }
     var clearsOtherItems: Bool { source.clearsOtherItems }
+    var isAlwaysSet: Bool { source.isAlwaysSet }
+    var isWidened: Bool { source.isWidened }
 
     init(_ source: any FolderSyncSource, beforeApply: @escaping () -> Void) {
         self.source = source
@@ -333,8 +519,10 @@ private final class WatchedSource: FolderSyncSource {
     }
 
     func observe() { source.observe() }
+    func refreshOwners() { source.refreshOwners() }
     func snapshot() async -> [String: Data]? { await source.snapshot() }
     func canHold(_ key: String) -> Bool { source.canHold(key) }
+    func ownerKind(of key: String) -> FolderSyncOwners.Kind? { source.ownerKind(of: key) }
     func merge(_ items: [FolderSyncItem]) -> [FolderSyncItem.ID: FolderSyncItem] { source.merge(items) }
 
     func apply(_ winners: [FolderSyncItem], pending: Set<String>) async -> Set<String> {
@@ -352,15 +540,17 @@ struct ThreeMacs {
     let c: FolderSyncMac
     var all: [FolderSyncMac] { [a, b, c] }
 
-    init() async throws {
+    init(syncsSettings: Bool = false) async throws {
         shared = try SharedFolder()
-        a = try await FolderSyncMac("A", in: shared)
-        b = try await FolderSyncMac("B", in: shared)
-        c = try await FolderSyncMac("C", in: shared)
+        a = try await FolderSyncMac("A", in: shared, syncsSettings: syncsSettings)
+        b = try await FolderSyncMac("B", in: shared, syncsSettings: syncsSettings)
+        c = try await FolderSyncMac("C", in: shared, syncsSettings: syncsSettings)
     }
 
-    static func joined(_ prepare: (Self) throws -> Void = { _ in }) async throws -> Self {
-        let macs = try await Self()
+    static func joined(
+        syncsSettings: Bool = false, _ prepare: (Self) throws -> Void = { _ in }
+    ) async throws -> Self {
+        let macs = try await Self(syncsSettings: syncsSettings)
         try prepare(macs)
         for (minute, mac) in macs.all.enumerated() {
             mac.at(8, minute)

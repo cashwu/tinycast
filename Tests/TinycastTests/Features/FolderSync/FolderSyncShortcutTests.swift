@@ -8,13 +8,15 @@ extension FolderSyncSuite {
     @Suite("Shortcuts and lists")
     @MainActor
     struct FolderSyncShortcutTests {
+        /// Doesn't sync here, as these Macs leave out what settings.json names.
         private let app = HotKeyAction.app(bundleID: "com.example.app")
+        private let snippet = HotKeyAction.snippet(id: "/Snippets/hello.md")
 
-        @Test("E8: a hotkey taken by an app here waits, and the old one stays")
+        @Test("E8: a hotkey taken by an item that never syncs waits, and the old one stays")
         func aHotkeyTakenHereWaits() async throws {
             let (macs, jira, _) = try await twoLinks { macs, jira, _ in macs.a.bind(jira, to: 1) }
             #expect(macs.b.hotKey(jira) == FolderSyncMac.command(1))
-            macs.b.hotKeys.setBinding(FolderSyncMac.command(2), for: app)
+            macs.b.hotKeys.setBinding(FolderSyncMac.command(2), for: snippet)
             macs.at(10)
             macs.a.bind(jira, to: 2)
             try await macs.settle()
@@ -23,12 +25,12 @@ extension FolderSyncSuite {
             #expect(
                 macs.b.hotKeySource?.conflicts == [
                     HotKeyConflict(
-                        action: .quicklink(id: jira), binding: FolderSyncMac.command(2), owner: app)
+                        action: .quicklink(id: jira), binding: FolderSyncMac.command(2), owner: snippet)
                 ])
             #expect(macs.c.hotKeySource?.conflicts == [])
             #expect(try macs.agree())
 
-            macs.b.hotKeys.setBinding(nil, for: app)
+            macs.b.hotKeys.setBinding(nil, for: snippet)
             try await macs.settle()
             #expect(macs.b.hotKey(jira) == FolderSyncMac.command(2))
             #expect(macs.b.hotKeySource?.conflicts == [])
@@ -37,16 +39,16 @@ extension FolderSyncSuite {
         @Test("E8: a blocked item gives up its old hotkey to the synced item that now has it")
         func aBlockedItemGivesUpItsOldHotkey() async throws {
             let (macs, jira, wiki) = try await twoLinks { macs, jira, _ in macs.a.bind(jira, to: 1) }
-            macs.b.hotKeys.setBinding(FolderSyncMac.command(2), for: app)
+            macs.b.hotKeys.setBinding(FolderSyncMac.command(2), for: snippet)
             macs.at(10)
             macs.a.bind(jira, to: 2)
             macs.a.bind(wiki, to: 1)
             try await macs.settle()
             #expect(macs.b.hotKey(wiki) == FolderSyncMac.command(1))
             #expect(macs.b.hotKey(jira) == nil)
-            #expect(macs.b.hotKeySource?.conflicts?.map(\.owner) == [app])
+            #expect(macs.b.hotKeySource?.conflicts?.map(\.owner) == [snippet])
             #expect(try macs.agree())
-            macs.b.hotKeys.setBinding(nil, for: app)
+            macs.b.hotKeys.setBinding(nil, for: snippet)
             try await macs.settle()
             #expect(macs.b.hotKey(jira) == FolderSyncMac.command(2))
         }

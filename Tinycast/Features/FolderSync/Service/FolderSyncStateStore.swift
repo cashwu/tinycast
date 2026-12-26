@@ -14,6 +14,8 @@ final class FolderSyncStateStore {
         var isApplied: Bool
         /// Here when the source joined and unchanged since, so a deletion from before then is undone once.
         var isFromJoin: Bool
+        /// Its app or settings pane isn't on this Mac, so what is here once that returns is no edit.
+        var isAbsent = false
     }
 
     struct State: Equatable, Sendable {
@@ -22,6 +24,8 @@ final class FolderSyncStateStore {
         var folder: String?
         /// When each source joined, in milliseconds since 1970.
         var joined: [FolderSyncSourceID: Int64] = [:]
+        /// The sources that have recorded what settings.json names, which earlier versions left out.
+        var widened: Set<FolderSyncSourceID> = []
         /// The last regular quit, until the next sync has dated the changes made before it.
         var endedAt: Date?
         /// On disk while a sync applies; still there at launch, that sync never got to save the outcome.
@@ -35,6 +39,10 @@ final class FolderSyncStateStore {
 
     var state: State
     private var savedState: State?
+    /// Whether the last write asked for marks a sync that is applying.
+    private var isMarkedApplying = false
+    /// Tells a write that ends late that a newer one has replaced it.
+    private var writeCount = 0
     private let directory: URL
     /// Keeps writes in order, so the one made at quit is the last.
     private let writes = DispatchQueue(label: "com.tinycast.foldersync.state")
@@ -73,14 +81,29 @@ final class FolderSyncStateStore {
     func save(isApplying: Bool = false) async -> Bool {
         var saving = state
         if isApplying { saving.isApplying = true }
+        isMarkedApplying = saving.isApplying
         guard saving != savedState else { return true }
+        writeCount += 1
+        let count = writeCount
         let isSaved = await withCheckedContinuation { continuation in
             writes.async { [directory, saving] in
                 continuation.resume(returning: Self.write(saving, to: directory))
             }
         }
-        if isSaved { savedState = saving }
+        if isSaved, count == writeCount { savedState = saving }
+        // Without the mark on disk, the sync goes no further.
+        if !isSaved { isMarkedApplying = false }
         return isSaved
+    }
+
+    /// For what a crash before the next save must not lose. Blocks, and leaves the mark of a sync that is
+    /// applying in place.
+    func saveAtOnce() {
+        var saving = state
+        saving.isApplying = saving.isApplying || isMarkedApplying
+        guard saving != savedState else { return }
+        writeCount += 1
+        savedState = writes.sync { Self.write(saving, to: directory) } ? saving : nil
     }
 
     /// Changes found at the next launch were made before now, or before an earlier quit no sync has used
@@ -88,6 +111,7 @@ final class FolderSyncStateStore {
     func recordQuit(at date: Date) {
         state.endedAt = state.endedAt ?? date
         let saving = state
+        writeCount += 1
         if writes.sync(execute: { Self.write(saving, to: directory) }) { savedState = saving }
     }
 
@@ -126,9 +150,21 @@ final class FolderSyncStateStore {
     }
 }
 
+extension FolderSyncStateStore.Entry {
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        item = try container.decode(FolderSyncItem.self, forKey: .item)
+        localVersion = try container.decodeIfPresent(String.self, forKey: .localVersion)
+        isApplied = try container.decode(Bool.self, forKey: .isApplied)
+        isFromJoin = try container.decode(Bool.self, forKey: .isFromJoin)
+        // Missing in the state of an earlier version, which must not cost the rest of it.
+        isAbsent = try container.decodeIfPresent(Bool.self, forKey: .isAbsent) ?? false
+    }
+}
+
 extension FolderSyncStateStore.State: Codable {
     private enum CodingKeys: String, CodingKey {
-        case deviceID, hardwareID, folder, joined, endedAt, isApplying, announcedConflicts, entries
+        case deviceID, hardwareID, folder, joined, widened, endedAt, isApplying, announcedConflicts, entries
     }
 
     init(from decoder: any Decoder) throws {
@@ -137,6 +173,7 @@ extension FolderSyncStateStore.State: Codable {
         hardwareID = try container.decodeIfPresent(String.self, forKey: .hardwareID)
         folder = try container.decodeIfPresent(String.self, forKey: .folder)
         joined = try container.decode([FolderSyncSourceID: Int64].self, forKey: .joined)
+        widened = try container.decodeIfPresent(Set<FolderSyncSourceID>.self, forKey: .widened) ?? []
         endedAt = try container.decodeIfPresent(Date.self, forKey: .endedAt)
         isApplying = try container.decode(Bool.self, forKey: .isApplying)
         // Unreadable, these cost a repeated message, never the rest of the state.
@@ -152,6 +189,7 @@ extension FolderSyncStateStore.State: Codable {
         try container.encodeIfPresent(hardwareID, forKey: .hardwareID)
         try container.encodeIfPresent(folder, forKey: .folder)
         try container.encode(joined, forKey: .joined)
+        try container.encode(widened, forKey: .widened)
         try container.encodeIfPresent(endedAt, forKey: .endedAt)
         try container.encode(isApplying, forKey: .isApplying)
         try container.encode(announcedConflicts, forKey: .announcedConflicts)

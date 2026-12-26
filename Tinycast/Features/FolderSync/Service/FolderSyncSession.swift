@@ -13,6 +13,8 @@ final class FolderSyncSession {
     private let now: () -> Date
     private let wait: (Duration) async throws -> Void
     private var unavailable: Set<FolderSyncSourceID> = []
+    /// What `markAbsent` named since the sync in progress began.
+    private var clearedDuringSync: Set<FolderSyncItem.ID> = []
 
     init(
         store: FolderSyncStateStore, folder: FolderSyncFolder, sources: [any FolderSyncSource],
@@ -38,9 +40,19 @@ final class FolderSyncSession {
         for source in sources { source.observe() }
     }
 
+    /// Tinycast cleared these because their app is gone. Recorded at once: by the next sync the app may be
+    /// back, and what is missing would look like the user's doing.
+    func markAbsent(_ ids: [FolderSyncItem.ID]) {
+        guard !ids.isEmpty else { return }
+        clearedDuringSync.formUnion(ids)
+        for id in ids { setAside(id, isAbsent: true) }
+        store.saveAtOnce()
+    }
+
     /// Returns nil when cancelled before anything was applied.
     func sync() async -> FolderSyncStatus? {
-        guard let local = await recordLocalChanges() else { return nil }
+        clearedDuringSync = []
+        guard var local = await recordLocalChanges() else { return nil }
         let contents: FolderSyncFolder.Contents
         do {
             contents = try await folder.read(deviceID: store.state.deviceID)
@@ -49,8 +61,17 @@ final class FolderSyncSession {
             return status(for: error)
         }
         guard !Task.isCancelled else { return nil }
+        // Read before it was cleared; joining with it would make that look like the user's doing.
+        for id in clearedDuringSync { local[id.source]?[id.key] = nil }
         let own = ownItems(in: contents)
-        for source in sources { merge(contents, own: own, into: source, local: local[source.id]) }
+        // Asked before any source joins.
+        let isUpgrade = store.state.joined[.aliases] != nil && store.state.joined[.settings] == nil
+        for source in sources {
+            // Hidden before the update, not before joining: showing one since then has to count.
+            let restoresDeleted = !(isUpgrade && source.id == .hiddenItems)
+            merge(
+                contents, own: own, into: source, local: local[source.id], restoresDeleted: restoresDeleted)
+        }
         // Saved first: after a crash, this tells what was applied from what the user did.
         guard await store.save(isApplying: store.hasChanges) else { return .unwritable }
         for source in sources where local[source.id] != nil { await apply(to: source) }
@@ -128,6 +149,7 @@ final class FolderSyncSession {
 
     private func localContent() async -> [FolderSyncSourceID: [String: Data]] {
         var content: [FolderSyncSourceID: [String: Data]] = [:]
+        for source in sources { source.refreshOwners() }
         for source in sources { content[source.id] = await source.snapshot() }
         return content
     }
@@ -138,16 +160,24 @@ final class FolderSyncSession {
         _ local: [String: Data], of source: any FolderSyncSource, at time: Date, isInterrupted: Bool = false
     ) -> Bool {
         let known = store.state.entries.filter { $0.key.source == source.id }
+        let isWidening = source.isWidened && !store.state.widened.contains(source.id)
         var hasEdits = false
         for key in Set(known.keys.map(\.key)).union(local.keys) {
             let id = FolderSyncItem.ID(source: source.id, key: key)
             var entry = known[id]
-            guard source.canHold(key) else {
-                store.state.entries[id]?.localVersion = nil
-                store.state.entries[id]?.isApplied = entry?.item.payload == nil
+            let ownerKind = source.ownerKind(of: key)
+            guard isHeld(id, by: source) else {
+                setAside(id, isAbsent: ownerKind == .installed)
                 continue
             }
             let version = local[key].map(SyncVersion.of)
+            let isFirstRead =
+                source.isAlwaysSet && entry?.localVersion == nil || entry?.isAbsent == true
+                || isWidening && ownerKind != .library
+            if isFirstRead {
+                store.state.entries[id] = firstRead(local[key], of: id, known: entry)
+                continue
+            }
             guard version != entry?.localVersion else { continue }
             if let item = entry?.item, item.payload == local[key] {
                 entry?.localVersion = version
@@ -168,32 +198,75 @@ final class FolderSyncSession {
             }
             store.state.entries[id] = entry
         }
+        if isWidening { store.state.widened.insert(source.id) }
         return hasEdits
+    }
+
+    /// Content that was here before this Mac could follow it gives way to any version there is, a deletion
+    /// included, and else counts as having been here all along. A deletion from before is never undone.
+    private func firstRead(
+        _ payload: Data?, of id: FolderSyncItem.ID, known: FolderSyncStateStore.Entry?
+    ) -> FolderSyncStateStore.Entry {
+        let item =
+            known?.item
+            ?? FolderSyncItem(
+                source: id.source, key: id.key,
+                stamp: FolderSyncStamp(
+                    kind: .baseline, time: FolderSyncStamp.milliseconds(now()),
+                    deviceID: store.state.deviceID),
+                payload: payload)
+        return FolderSyncStateStore.Entry(
+            item: item, localVersion: payload.map(SyncVersion.of), isApplied: item.payload == payload,
+            isFromJoin: false)
+    }
+
+    /// False too for the rest of a sync in which Tinycast cleared it, even if its app is back: what is
+    /// missing then isn't the user's doing.
+    private func isHeld(_ id: FolderSyncItem.ID, by source: any FolderSyncSource) -> Bool {
+        !clearedDuringSync.contains(id) && source.canHold(id.key)
+    }
+
+    /// Nothing can be here of an item whose owner isn't, which deletes nothing.
+    private func setAside(_ id: FolderSyncItem.ID, isAbsent: Bool) {
+        guard var entry = store.state.entries[id] else { return }
+        entry.localVersion = nil
+        entry.isApplied = entry.item.payload == nil
+        entry.isAbsent = isAbsent
+        store.state.entries[id] = entry
     }
 
     // MARK: Merging
 
     private func merge(
         _ contents: FolderSyncFolder.Contents, own: [FolderSyncItem], into source: any FolderSyncSource,
-        local: [String: Data]?
+        local: [String: Data]?, restoresDeleted: Bool
     ) {
         var versions = contents.others.flatMap(\.items).filter { $0.source == source.id }
         if store.state.joined[source.id] == nil {
             // Until it joins, this Mac's own file is as good as any other.
             versions += own.filter { $0.source == source.id }
-            if let local { versions += join(local, of: source, versions: versions) }
+            if let local {
+                versions += join(local, of: source, versions: versions, restoresDeleted: restoresDeleted)
+            }
         }
         merge(versions, into: source, local: local)
     }
 
     /// Returns the local items, under the stamps they join with.
     private func join(
-        _ local: [String: Data], of source: any FolderSyncSource, versions: [FolderSyncItem]
+        _ local: [String: Data], of source: any FolderSyncSource, versions: [FolderSyncItem],
+        restoresDeleted: Bool
     ) -> [FolderSyncItem] {
         let time = FolderSyncStamp.milliseconds(now())
         store.state.joined[source.id] = time
+        if source.isWidened { store.state.widened.insert(source.id) }
         let known = store.state.entries.values.map(\.item).filter { $0.source == source.id }
         let byID = Dictionary(grouping: versions + known, by: \.id)
+        let returned = Set(
+            store.state.entries.filter {
+                $0.value.isAbsent && $0.key.source == source.id && isHeld($0.key, by: source)
+            }.map(\.key.key))
+        for key in returned { store.state.entries[.init(source: source.id, key: key)]?.isAbsent = false }
         return local.map { key, payload in
             let id = FolderSyncItem.ID(source: source.id, key: key)
             let same = byID[id, default: []].filter { $0.payload == payload }
@@ -204,7 +277,8 @@ final class FolderSyncSession {
                     stamp: FolderSyncStamp(kind: .baseline, time: time, deviceID: store.state.deviceID),
                     payload: payload)
             store.state.entries[id] = FolderSyncStateStore.Entry(
-                item: item, localVersion: SyncVersion.of(payload), isApplied: true, isFromJoin: true)
+                item: item, localVersion: SyncVersion.of(payload), isApplied: true,
+                isFromJoin: restoresDeleted && !returned.contains(key))
             return item
         } + known
     }
@@ -224,7 +298,8 @@ final class FolderSyncSession {
             var entry =
                 entries[id]
                 ?? FolderSyncStateStore.Entry(
-                    item: winner, localVersion: nil, isApplied: false, isFromJoin: false)
+                    item: winner, localVersion: nil, isApplied: false, isFromJoin: false,
+                    isAbsent: source.ownerKind(of: id.key) == .installed && !isHeld(id, by: source))
             if let local, local[id.key] == winner.payload {
                 entry.isApplied = true
             } else if entry.item.payload != winner.payload {
@@ -262,8 +337,9 @@ final class FolderSyncSession {
         guard let local = await source.snapshot() else { return }
         if record(local, of: source, at: now()) { merge([], into: source, local: local) }
         let entries = store.state.entries.values.filter { $0.item.source == source.id }
-        let pending = Set(entries.filter { !$0.isApplied }.map(\.item.key).filter(source.canHold))
-        let refused = await source.apply(entries.map(\.item), pending: pending)
+        let held = entries.filter { isHeld($0.item.id, by: source) }
+        let pending = Set(held.filter { !$0.isApplied }.map(\.item.key))
+        let refused = await source.apply(held.map(\.item), pending: pending)
         guard !pending.isEmpty || !refused.isEmpty, let result = await source.snapshot() else { return }
         for var entry in entries {
             let key = entry.item.key

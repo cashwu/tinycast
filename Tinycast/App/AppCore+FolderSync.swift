@@ -12,7 +12,9 @@ extension AppCore {
     }
 
     private func makeFolderSyncSources() -> FolderSyncCoordinator.Sources {
-        let owners = FolderSyncOwners(quicklinks: quicklinks, quickActions: customQuickActions)
+        // Until preferences sync too, only what belongs to quicklinks and quick actions does.
+        let owners = FolderSyncOwners(
+            quicklinks: quicklinks, quickActions: customQuickActions, settingsItems: nil)
         let lists = LauncherListSyncSource(
             favorites: favorites, fallbacks: fallbacks,
             entryKeys: { [unowned self] in

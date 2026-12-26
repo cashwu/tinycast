@@ -60,8 +60,8 @@ extension FolderSyncSuite {
         @Test func everySourceKeepsItsNameInTheFile() {
             #expect(
                 FolderSyncSourceID.allCases.map(\.rawValue) == [
-                    "quicklinks", "chatPresets", "quickActions", "favorites", "fallbacks", "aliases",
-                    "hotKeys"
+                    "quicklinks", "chatPresets", "quickActions", "favorites", "fallbacks", "settings",
+                    "aliases", "hiddenItems", "hotKeys"
                 ])
         }
 

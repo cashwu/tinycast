@@ -6,14 +6,14 @@
 
 順序是 T1 → T2 → T3 → T4。T1～T3 都完成前不安裝日常版本。
 
-- [ ] **T1** 同步來源與合併規則
-  - 狀態：待實作；必要
+- [x] **T1** 同步來源與合併規則
+  - 狀態：已完成（2026-12-26）；必要
   - 範圍：
-    - [ ] `SettingsFolderSyncSource`、`HiddenItemsSyncSource` 與兩個新的 `FolderSyncSourceID`
-    - [ ] `FolderSyncOwners`、`HotKeySyncSource`、`AliasSyncSource` 擴大範圍（R28、R30），包含 `HotKeyManager` 的共用比較
-    - [ ] `FolderSyncSource`、`FolderSyncSession`、`FolderSyncStateStore`、`FolderSyncCoordinator`：第一次讀到的項目（R25）、升級後的第一次記錄（R27）、重新出現與自動清除（R28）
-    - [ ] 測試用的 `FolderSyncMac` 可加入新來源，並能替換 app 的位置（使用真實的暫存檔案）與認得的 key；`isAIEnabled` 改讀 `settings.aiEnabled`。包裝來源的測試類別要轉交新成員，否則會用到預設值。E71 的兩台都要在設定改變時呼叫 `retargetHyperBindings`，E73 要在觀察到 `dictationMode` 改變後才套用到 `dictationHoldToTalk`，和 `AppCore` 的順序相同，並同步到不再改變後才檢查。升級的案例以舊版格式的狀態檔開始
-    - [ ] 調整設計文件列出的既有測試，並同步原設計的 E8
+    - [x] `SettingsFolderSyncSource`、`HiddenItemsSyncSource` 與兩個新的 `FolderSyncSourceID`
+    - [x] `FolderSyncOwners`、`HotKeySyncSource`、`AliasSyncSource` 擴大範圍（R28、R30），包含 `HotKeyManager` 的共用比較
+    - [x] `FolderSyncSource`、`FolderSyncSession`、`FolderSyncStateStore`、`FolderSyncCoordinator`：第一次讀到的項目（R25）、升級後的第一次記錄（R27）、重新出現與自動清除（R28）
+    - [x] 測試用的 `FolderSyncMac` 可加入新來源，並能替換 app 的位置（使用真實的暫存檔案）與認得的 key；`isAIEnabled` 改讀 `settings.aiEnabled`。包裝來源的測試類別要轉交新成員，否則會用到預設值。E71 的兩台都要在設定改變時呼叫 `retargetHyperBindings`，E73 要在觀察到 `dictationMode` 改變後才套用到 `dictationHoldToTalk`，和 `AppCore` 的順序相同，並同步到不再改變後才檢查。升級的案例以舊版格式的狀態檔開始
+    - [x] 調整設計文件列出的既有測試，並同步原設計的 E8
   - 範圍界線：不接到 `AppCore`，app 的行為還不改變
   - 介面變更：設計文件表格中 `FolderSyncSourceID` 到 `HotKeyManager` 的各列。`appWasRemoved` 由測試直接呼叫，T2 才接上。`AppCore+FolderSync.swift` 先讓 `FolderSyncOwners` 關閉所有新範圍，包含內建指令、系統動作、啟動器與聽寫，由 T2 開啟；新範圍關閉時，不標記「已用新範圍記錄過」
   - 依賴：無
@@ -21,7 +21,7 @@
   - 驗證層級：整合測試，新增案例。沿用多台 Mac 共用真實暫存資料夾的做法，使用真實的 store 與 `SettingsFileSchema` 的 bindings；正向至少 E51、E58，負向至少 E60、E62、E78、E80
 
 - [ ] **T2** 接上 app，並停用鏡像
-  - 狀態：受 T1 阻擋；必要
+  - 狀態：待實作；必要
   - 範圍：
     - [ ] `AppCore+FolderSync.swift` 建立來源、開啟新範圍，傳入 app 的位置與視窗管理的 store
     - [ ] 依 R31 關閉鏡像、丟棄等待清單

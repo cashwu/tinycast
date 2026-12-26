@@ -8,7 +8,7 @@ struct HotKeyConflict: Codable, Hashable, Sendable {
     let owner: HotKeyAction
 }
 
-/// The hotkeys of quicklinks and quick actions, by entry ID. The user settles conflicts, not Tinycast.
+/// The hotkeys of the items every Mac can have. The user settles conflicts, not Tinycast.
 @MainActor
 final class HotKeySyncSource: FolderSyncSource {
     private struct Wanted {
@@ -19,6 +19,7 @@ final class HotKeySyncSource: FolderSyncSource {
 
     let id = FolderSyncSourceID.hotKeys
     let clearsOtherItems = true
+    var isWidened: Bool { owners.settingsItems != nil }
     /// Every conflict the last sync found, or nil until one has looked.
     private(set) var conflicts: [HotKeyConflict]?
     private let hotKeys: HotKeyManager
@@ -31,30 +32,46 @@ final class HotKeySyncSource: FolderSyncSource {
 
     func observe() {
         _ = hotKeys.revision
+        // Follows its setting only later, and changes what conflicts.
+        if isWidened { _ = hotKeys.dictationHoldToTalk }
         owners.observe()
     }
 
+    func refreshOwners() { owners.refresh() }
+
     func snapshot() async -> [String: Data]? {
         guard owners.isAvailable else { return nil }
-        let actions =
-            hotKeys.boundQuicklinkIDs.map { HotKeyAction.quicklink(id: $0) }
-            + hotKeys.boundQuickActionIDs.map { HotKeyAction.quickAction(id: $0) }
         var payloads: [String: Data] = [:]
-        for action in actions {
-            guard let key = action.entryID, owners.contains(key) else { continue }
-            payloads[key] = hotKeys.binding(for: action).flatMap(SyncPayload.encode)
+        for action in hotKeys.boundActions where owners.contains(action) {
+            payloads[Self.key(for: action)] = hotKeys.binding(for: action).flatMap(SyncPayload.encode)
         }
         return payloads
     }
 
-    func canHold(_ key: String) -> Bool { owners.contains(key) }
+    func canHold(_ key: String) -> Bool { Self.action(for: key).map(owners.contains) ?? false }
+
+    func ownerKind(of key: String) -> FolderSyncOwners.Kind? { Self.action(for: key).flatMap(owners.kind) }
+
+    /// Its entry ID, or its defaults key where no entry ID names it, as for apps.
+    static func key(for action: HotKeyAction) -> String { action.entryID ?? action.defaultsKey }
+
+    private static func action(for key: String) -> HotKeyAction? {
+        for action in [HotKeyAction.togglePalette, .dictation] where key == action.defaultsKey {
+            return action
+        }
+        for make in [HotKeyAction.app, HotKeyAction.settingsPane] {
+            let prefix = make("").defaultsKey
+            if key.hasPrefix(prefix), key != prefix { return make(String(key.dropFirst(prefix.count))) }
+        }
+        return HotKeyAction(entryID: key)
+    }
 
     /// Weighs every winner each time: a conflict can come or go without any of them changing.
     func apply(_ winners: [FolderSyncItem], pending: Set<String>) async -> Set<String> {
         var targets: [HotKeyAction: HotKeyBinding?] = [:]
         var wanted: [Wanted] = []
-        for item in winners.sorted(by: Self.isPreferred) where owners.contains(item.key) {
-            guard let action = HotKeyAction(entryID: item.key) else { continue }
+        for item in winners.sorted(by: Self.isPreferred) {
+            guard let action = Self.action(for: item.key), owners.contains(action) else { continue }
             if let payload = item.payload {
                 guard let binding = SyncPayload.decode(HotKeyBinding.self, from: payload) else { continue }
                 wanted.append(Wanted(key: item.key, action: action, binding: binding))
@@ -74,11 +91,13 @@ final class HotKeySyncSource: FolderSyncSource {
             conflicts.append(HotKeyConflict(action: item.action, binding: item.binding, owner: owner))
         }
         for item in wanted {
-            if let rival = (granted + blocked).first(where: { $0.binding.conflicts(with: item.binding) }) {
+            if let rival = (granted + blocked).first(where: {
+                hotKeys.conflicts(item.binding, for: item.action, with: $0.binding, for: $0.action)
+            }) {
                 targets[item.action] = .some(nil)
                 refuse(item, for: rival.action)
             } else if let owner = hotKeys.conflictingAction(
-                with: item.binding, for: item.action, excluding: Self.isSynced)
+                with: item.binding, for: item.action, excluding: owners.contains)
             {
                 blocked.append(item)
                 refuse(item, for: owner)
@@ -90,7 +109,9 @@ final class HotKeySyncSource: FolderSyncSource {
         // A blocked item keeps what it has here, unless that now belongs to another one.
         for item in blocked {
             guard let current = hotKeys.binding(for: item.action),
-                granted.contains(where: { $0.binding.conflicts(with: current) })
+                granted.contains(where: {
+                    hotKeys.conflicts(current, for: item.action, with: $0.binding, for: $0.action)
+                })
             else { continue }
             targets[item.action] = .some(nil)
         }
@@ -108,12 +129,5 @@ final class HotKeySyncSource: FolderSyncSource {
 
     private static func isPreferred(_ lhs: FolderSyncItem, _ rhs: FolderSyncItem) -> Bool {
         lhs.stamp == rhs.stamp ? lhs.key < rhs.key : lhs.stamp > rhs.stamp
-    }
-
-    private static func isSynced(_ action: HotKeyAction) -> Bool {
-        switch action {
-        case .quicklink, .quickAction: true
-        default: false
-        }
     }
 }

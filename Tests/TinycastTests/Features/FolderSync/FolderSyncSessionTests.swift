@@ -360,11 +360,15 @@ extension FolderSyncSuite {
         var count = 0
         var id: FolderSyncSourceID { source.id }
         var clearsOtherItems: Bool { source.clearsOtherItems }
+        var isAlwaysSet: Bool { source.isAlwaysSet }
+        var isWidened: Bool { source.isWidened }
 
         init(_ source: any FolderSyncSource) { self.source = source }
 
         func observe() { source.observe() }
+        func refreshOwners() { source.refreshOwners() }
         func canHold(_ key: String) -> Bool { source.canHold(key) }
+        func ownerKind(of key: String) -> FolderSyncOwners.Kind? { source.ownerKind(of: key) }
         func merge(_ items: [FolderSyncItem]) -> [FolderSyncItem.ID: FolderSyncItem] { source.merge(items) }
 
         func snapshot() async -> [String: Data]? {

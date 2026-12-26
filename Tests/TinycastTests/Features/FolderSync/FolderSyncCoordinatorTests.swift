@@ -117,7 +117,7 @@ extension FolderSyncSuite {
                 #expect(b.coordinator?.isSyncing == true)
                 applied += 1
                 // The last source: whatever reads quicklinks next is another sync.
-                guard applied == FolderSyncSourceID.allCases.count else { return }
+                guard applied == b.sourceCount else { return }
                 for _ in 0..<3 { b.wakeCenter.post(name: NSWorkspace.didWakeNotification, object: nil) }
                 source.beforeSnapshot[source.count] = { () throws in
                     #expect(try macs.shared.document(of: b).items.count == 2)
@@ -423,9 +423,10 @@ extension FolderSyncSuite {
         func aConflictIsAnnouncedOnce() async throws {
             let macs = try await jira()
             let id = try #require(macs.b.quicklinks.quicklinks.first).id
-            let app = HotKeyAction.app(bundleID: "com.example.app")
-            macs.b.hotKeys.setBinding(FolderSyncMac.command(2), for: app)
-            macs.b.hotKeys.displayName = { $0 == app ? "Mail" : "Jira" }
+            // A snippet, as its hotkey never syncs.
+            let owner = HotKeyAction.snippet(id: "/Snippets/mail.md")
+            macs.b.hotKeys.setBinding(FolderSyncMac.command(2), for: owner)
+            macs.b.hotKeys.displayName = { $0 == owner ? "Mail" : "Jira" }
             macs.b.start()
             try await quiet(macs.b)
             #expect(macs.b.messages.isEmpty)
@@ -434,7 +435,7 @@ extension FolderSyncSuite {
             await macs.a.sync()
             try await eventually { !macs.b.messages.isEmpty }
             let conflict = HotKeyConflict(
-                action: .quicklink(id: id), binding: FolderSyncMac.command(2), owner: app)
+                action: .quicklink(id: id), binding: FolderSyncMac.command(2), owner: owner)
             #expect(macs.b.coordinator?.conflicts == [conflict])
             #expect(macs.b.messages.count == 1)
             let message = try #require(macs.b.messages.first)
@@ -458,9 +459,89 @@ extension FolderSyncSuite {
             try await quiet(macs.b)
             #expect(macs.b.messages.count == 1)
 
-            macs.b.hotKeys.setBinding(nil, for: app)
+            macs.b.hotKeys.setBinding(nil, for: owner)
             try await eventually { macs.b.hotKey(id) == FolderSyncMac.command(2) }
             try await eventually { macs.b.coordinator?.conflicts == [] }
+        }
+
+        @Test("E60: an app that loses its hotkey to a quicklink is announced once, and listed")
+        func anAppThatLosesItsHotkeyIsAnnounced() async throws {
+            let macs = try await ThreeMacs.joined(syncsSettings: true) { macs in
+                try macs.a.addLink("Jira")
+                for mac in macs.all { try mac.install("com.example.app") }
+            }
+            let jira = try #require(macs.a.quicklinks.quicklinks.first).id
+            macs.b.hotKeys.displayName = { $0 == .quicklink(id: jira) ? "Jira" : "Safari" }
+            macs.b.start()
+            try await quiet(macs.b)
+            macs.at(10)
+            macs.b.bind(app: "com.example.app", to: 1)
+            try await quiet(macs.b)
+            macs.a.at(10, 5)
+            macs.a.bind(jira, to: 1)
+            await macs.a.sync()
+            try await eventually { !macs.b.messages.isEmpty }
+            try await quiet(macs.b)
+            #expect(macs.b.messages == ["“Safari” can't use ⌘1: it conflicts with Jira"])
+            #expect(macs.b.coordinator?.conflictMessages == macs.b.messages)
+            #expect(macs.b.hotKey(app: "com.example.app") == nil)
+        }
+
+        // MARK: Apps that go
+
+        @Test("R28: a change to the launcher's index syncs")
+        func aChangeToTheIndexSyncs() async throws {
+            let macs = try await ThreeMacs.joined(syncsSettings: true) { macs in
+                try macs.a.install("com.example.app")
+                macs.a.aliases.setAlias("x", for: "com.example.app")
+            }
+            macs.b.start()
+            try await quiet(macs.b)
+            #expect(macs.b.aliases.aliases.isEmpty)
+            try macs.b.install("com.example.app")
+            try await eventually { macs.b.aliases.aliases == ["com.example.app": "x"] }
+        }
+
+        @Test(
+            "E80: a hotkey Tinycast clears while its app is briefly gone comes back, and stays elsewhere",
+            arguments: ["before the state opens", "between syncs", "during a sync"])
+        func aHotkeyClearedWhileItsAppIsGoneComesBack(moment: String) async throws {
+            let app = "com.example.app"
+            let macs = try await ThreeMacs.joined(syncsSettings: true) { macs in
+                for mac in macs.all { try mac.install(app) }
+                macs.a.bind(app: app, to: 1)
+            }
+            let b = macs.b
+            #expect(b.hotKey(app: app) == FolderSyncMac.command(1))
+            var cleared = false
+            func update() throws {
+                try b.removeFromDisk(app)
+                b.scan()
+                cleared = b.hotKey(app: app) == nil
+                try b.install(app)
+            }
+            macs.at(10)
+            b.settings.folderSyncFolder = b.folder.path
+            if moment == "before the state opens" {
+                await b.relaunch()
+                try b.launch(beforeScanEnds: update)
+            } else {
+                b.launch()
+                try await quiet(b)
+                if moment == "during a sync" {
+                    b.beforeApply = {
+                        b.beforeApply = {}
+                        do { try update() } catch { Issue.record(error) }
+                    }
+                    b.wakeCenter.post(name: NSWorkspace.didWakeNotification, object: nil)
+                } else {
+                    try update()
+                }
+            }
+            try await eventually { cleared && b.hotKey(app: app) == FolderSyncMac.command(1) }
+            try await quiet(b)
+            try await macs.settle([macs.a, macs.c])
+            for mac in macs.all { #expect(mac.hotKey(app: app) == FolderSyncMac.command(1)) }
         }
 
         @Test("R17: conflicts that appear together share one message")

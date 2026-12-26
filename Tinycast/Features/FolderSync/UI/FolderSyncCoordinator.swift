@@ -30,6 +30,8 @@ final class FolderSyncCoordinator {
     @ObservationIgnored private var session: FolderSyncSession?
     @ObservationIgnored private var hotKeySource: HotKeySyncSource?
     @ObservationIgnored private var monitor: FolderSyncFolder.Monitor?
+    /// Cleared while no session could be told, as before the state is open.
+    @ObservationIgnored private var removedItems: [FolderSyncItem.ID] = []
     @ObservationIgnored private var isReady = false
     @ObservationIgnored private var needsRun = false
     @ObservationIgnored private var runTask: Task<Void, Never>?
@@ -83,6 +85,24 @@ final class FolderSyncCoordinator {
         run()
     }
 
+    /// Tinycast itself cleared what these sources had of an app that is gone; other Macs keep theirs.
+    func appWasRemoved(_ bundleID: String, clearing sources: Set<FolderSyncSourceID>) {
+        let items = Self.items(of: bundleID, in: sources)
+        if let session {
+            session.markAbsent(items)
+        } else {
+            removedItems += items
+        }
+    }
+
+    static func items(of bundleID: String, in sources: Set<FolderSyncSourceID>) -> [FolderSyncItem.ID] {
+        sources.map { source in
+            FolderSyncItem.ID(
+                source: source,
+                key: source == .hotKeys ? HotKeySyncSource.key(for: .app(bundleID: bundleID)) : bundleID)
+        }
+    }
+
     /// Changes not synced yet are dated by this quit at the next launch.
     func prepareForTermination() {
         guard let store, store.state.folder != nil else { return }
@@ -122,7 +142,11 @@ final class FolderSyncCoordinator {
             await leave(URL(filePath: left, directoryHint: .isDirectory), store: store)
         }
         if session == nil, let url = chosenFolder { await join(url, store: store) }
-        guard let session else { return }
+        guard let session else {
+            // Without a folder nothing is remembered that they could be missing from.
+            removedItems = []
+            return
+        }
         if hotKeySource?.conflicts == nil, store.state.folder == chosenFolder?.path {
             // Until a sync weighs them again, those from before a relaunch hold.
             conflicts = store.state.announcedConflicts
@@ -165,9 +189,12 @@ final class FolderSyncCoordinator {
     private func makeSession(for url: URL, store: FolderSyncStateStore) -> FolderSyncSession {
         let sources = makeSources()
         hotKeySource = sources.hotKeys
-        return FolderSyncSession(
+        let session = FolderSyncSession(
             store: store, folder: makeFolder(url), sources: sources.all, deviceName: deviceName, now: now,
             wait: wait)
+        session.markAbsent(removedItems)
+        removedItems = []
+        return session
     }
 
     // MARK: Conflicts

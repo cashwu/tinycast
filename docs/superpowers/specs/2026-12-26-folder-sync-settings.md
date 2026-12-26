@@ -1,6 +1,6 @@
 # 偏好設定併入資料夾同步：設計
 
-狀態：使用者已同意，尚未實作。task 見 [2026-12-26-folder-sync-settings.md](../plans/2026-12-26-folder-sync-settings.md)，術語見 [glossary.md](glossary.md)。
+狀態：使用者已同意，實作中：同步來源與合併規則（T1）已完成，還沒接上 app。task 見 [2026-12-26-folder-sync-settings.md](../plans/2026-12-26-folder-sync-settings.md)，術語見 [glossary.md](glossary.md)。
 
 這份設計延伸 [資料夾同步](2026-12-24-folder-sync.md)（以下稱「原設計」），規則與範例的編號接續原設計。沒有提到的行為都照原設計。
 
@@ -57,9 +57,9 @@
   - 兩個來源各自在本機狀態中標記「已用新範圍記錄過」。來源可以使用、並完成第一次記錄後才標記，同步資料夾是否存在不影響；標記後的新增與修改都算操作。以加入的方式讀取時也一併標記。
   - 快速連結與 quick action 依種類排除，照常記錄操作，包含舊版結束前才新增的。
   - `hiddenItems` 在 `aliases` 已加入、而 `settings` 還沒加入時加入，不套用 R7 的「恢復加入前被刪除的項目」，否則先更新的 Mac 取消隱藏的項目會再次隱藏。這個條件在任何來源加入之前先判斷。
-- **R28 app 不在這台**：app 已解除安裝，或系統設定面板不在啟動器索引時，視為項目不在本機（R8）：缺少它的快捷鍵、別名與隱藏狀態不算刪除。app 在搜尋範圍外但仍安裝時，算在本機。app 是否安裝，以啟動器索引或 LaunchServices 給的位置在磁碟上確實存在為準。啟動器索引改變時觸發同步。
+- **R28 app 不在這台**：app 已解除安裝，或系統設定面板不在啟動器索引時，視為項目不在本機（R8）：缺少它的快捷鍵、別名與隱藏狀態不算刪除。app 在搜尋範圍外但仍安裝時，算在本機。app 是否安裝，以啟動器索引或 LaunchServices 給的位置在磁碟上確實存在為準。啟動器索引改變時觸發同步。一次同步從頭到尾用同一個判斷結果。原因：讀取內容與判斷是否在本機之間 app 可能剛好回來，兩者不一致會被當成刪除。
   - **重新出現**：只適用於 app 與系統設定面板。它們從不在本機變回在本機後，第一次讀到的內容不算操作。已有版本時採用該版本，包含刪除記號；沒有時以既有內容加入。這些項目不套用 R7 的恢復。原因：拔掉外接磁碟或用 Finder 移除 app 後，本機仍留著舊的別名與隱藏狀態，若算成操作，會蓋掉其他 Mac 這段期間的修改。快速連結、quick action、版面、room 與自訂尺寸維持 R8：刪除時已一併清除別名與快捷鍵，再出現時的內容來自使用者，例如匯入備份，所以算操作。
-  - **自動清除**：Tinycast 因為 app 不在而清除快捷鍵，或解除安裝 app 時清除快捷鍵、別名與隱藏狀態，當下就把這些項目記為不在本機，不等到同步時再判斷。原因：同步在 1 秒後才執行，app 更新時可能已經回來，索引與 LaunchServices 也可能晚幾秒才更新；只在同步時判斷，會把清除當成使用者的操作並傳到其他 Mac。
+  - **自動清除**：Tinycast 因為 app 不在而清除快捷鍵，或解除安裝 app 時清除快捷鍵、別名與隱藏狀態，當下就把這些項目記為不在本機，不等到同步時再判斷。原因：同步在 1 秒後才執行，app 更新時可能已經回來，索引與 LaunchServices 也可能晚幾秒才更新；只在同步時判斷，會把清除當成使用者的操作並傳到其他 Mac。同步進行中才清除的項目，在這次同步結束前都算不在本機，下一次同步再依「重新出現」處理。
 - **R29 不能使用的值**：這台不接受的值（例如已移除的語言）只略過該部分並寫入 log，不重試，也不改動其他 Mac 的版本。
 - **R30 快捷鍵衝突**：照 R17。app、系統動作等現在也是同步的項目，所以和快速連結使用相同按鍵時，由較晚設定的得到按鍵，每台結果相同。R17 的「不同步的項目」是自訂指令、snippets、Apple 捷徑、extension 指令，以及不在本機的項目。同步的項目互相比較時，也要套用現有的「聽寫按住說話」規則：按住的修飾鍵和連按同一個修飾鍵算衝突。原因：聽寫以前不同步，由另一段檢查處理；現在改走這裡，漏掉的話聽寫會無聲失效。
 - **R31 不和鏡像並存**：選了同步資料夾時關閉 `settingsFileEnabled`，啟動時也一樣，並在讀取 `settings.json` 之前就關閉。磁碟上的檔案留在原處，不再讀寫；之後停止資料夾同步也不會重新打開。同時丟棄鏡像留下的等待清單（`launcherWaitingRecords`），包含記憶體中的，否則停止同步後，舊紀錄會蓋掉同步來的快捷鍵與別名。沒有選資料夾時都不改變。原因：同一份設定不能有兩套同步。
@@ -83,13 +83,13 @@
 | `FolderSyncSourceID` | 在 `fallbacks` 之後加入 `settings`，在 `aliases` 之後加入 `hiddenItems` |
 | 新檔 `FolderSync/Service/SettingsFolderSyncSource.swift` | 以 `SettingsBindingSet` 讀寫一般設定，藏住 key 的分類與清單欄位的處理 |
 | 新檔 `FolderSync/Service/HiddenItemsSyncSource.swift` | 讀寫 `VisibilityStore` 的隱藏項目 |
-| `FolderSyncSource` | 新增一個有預設值的成員，表示來源的 key 一定有值（R25）。其他來源不變 |
-| `FolderSyncStateStore` | 每個項目記錄「不在本機」，每個來源記錄「已用新範圍記錄過」。舊的狀態檔沒有這兩個欄位時視為否，不能因此讀取失敗 |
+| `FolderSyncSource` | 新增四個有預設值的成員：每次同步開始讀取前重新判斷哪些 app 在本機（R28）、來源的 key 一定有值（R25）、來源是否已擴大到 `settings.json` 的項目（R27），以及某個 key 屬於哪一類項目（R27、R28）。快速連結、AI 指令、quick action 與清單的來源不變 |
+| `FolderSyncStateStore` | 新增 `saveAtOnce`，自動清除後立即存檔，避免當掉後被當成刪除（R28）。每個項目記錄「不在本機」，每個來源記錄「已用新範圍記錄過」。舊的狀態檔沒有這兩個欄位時視為否，不能因此讀取失敗 |
 | `FolderSyncSession` | 依 R25、R27、R28 記錄第一次讀到與重新出現的項目；其他 Mac 的 app 或系統設定面板項目，第一次收到時不在本機，也要記錄。新增一個方法，把指定的項目記為不在本機 |
-| `FolderSyncCoordinator` | 新增 `appWasRemoved`，接收自動清除的項目並交給 session。狀態檔還沒開啟時先保留，在第一次記錄之前寫入 |
+| `FolderSyncCoordinator` | 新增 `appWasRemoved(_:clearing:)`，接收 app 與清除了哪些來源的內容並交給 session：掃描只清除 `hotKeys`，解除安裝還包含 `aliases` 與 `hiddenItems`。狀態檔還沒開啟時先保留，在第一次記錄之前寫入 |
 | `FolderSyncOwners` | 判斷哪些項目同步、是否在本機，範圍從快速連結與 quick action 擴大到「做法」表格中的項目。「是否在本機」由三個來源共用；各來源同步哪些種類不同，`hiddenItems` 只含 app、系統設定面板、系統動作與內建指令。先以 `CommandID` 判斷內建指令，因為 `quit` 有別名但沒有 `HotKeyAction` |
 | `HotKeySyncSource`、`AliasSyncSource` | 範圍改由 `FolderSyncOwners` 決定，不看動作的型別；同步項目之間的比較加上聽寫規則（R30） |
-| `HotKeyManager` | `removeAppBindings` 回傳清除了哪些 app。把「兩個動作的按鍵是否衝突」（含聽寫規則）開放給 `HotKeySyncSource`，`conflictingAction` 改用同一份，行為不變 |
+| `HotKeyManager` | `removeAppBindings` 回傳清除了哪些 app。把「兩個動作的按鍵是否衝突」（含聽寫規則）開放給 `HotKeySyncSource`，`conflictingAction` 改用同一份，行為不變。新增 `boundActions`，列出所有設了快捷鍵的動作 |
 | `LauncherSettingsFile` | 新增一個方法，丟棄等待清單（R31） |
 | `AppCore+FolderSync.swift` | 建立兩個新來源，並把 app 在索引與 LaunchServices 中的位置、視窗管理的 store 交給 `FolderSyncOwners`。位置是否存在由 `FolderSyncOwners` 檢查，測試才能驗到 E75 |
 | `AppCore` | 依 R31 關閉鏡像、丟棄等待清單；掃描後把 `removeAppBindings` 清除的 app 交給 `appWasRemoved` |
@@ -173,6 +173,9 @@ A、B 都已加入，加入順序是 A、B。
 - 新加入的 Mac 採用較短的保留期限時，會立刻刪除過期的剪貼簿歷史與 AI 對話。匯入 `settings.json` 也是這樣。已在使用的兩台設定相同，不受影響。
 - 改變 Include Shift 會改寫所有使用 Hyper Key 的快捷鍵，這算這台的操作，可能蓋過其他 Mac 離線時較早的修改。
 - app 不在本機、也還沒收到其他 Mac 的版本時，無法知道它原本不在。例如 B 更新時外接磁碟沒接、同步資料夾也不存在，而磁碟先接回來，B 的舊值會算成操作。
+- app 回來後、下一次同步前在這台做的修改，會被當成第一次讀到的內容，由已有的版本取代；app 消失前 1 秒內還沒記錄的修改也一樣。需要再改一次。
+- 啟動時掃描已清除快捷鍵、狀態檔還沒開啟就結束或當掉，而 app 在下次啟動前回來時，這次清除會算成刪除。
+- 上游改變版面、room 或自訂尺寸的內容格式（例如多一個欄位）時，較晚更新的 Mac 會把新欄位的預設值當成操作，蓋掉先更新的 Mac 改過的值。R25 只處理全新的 key，合併上游時要檢查這些格式。
 - app 不在任何一台時改變 Include Shift，它重新出現後仍是舊的 Hyper 按鍵，要重新錄製快捷鍵。
 - 不能使用的值在 app 更新後也不會重試，直到其他 Mac 再次修改。
 - 停用 `settings.json` 後，不能再用編輯器或 dotfiles 工具改設定。

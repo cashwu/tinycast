@@ -2,7 +2,7 @@ import Foundation
 
 /// Names a source inside the synced files, so a raw value never changes. Cases follow sync order.
 enum FolderSyncSourceID: String, CaseIterable, Codable, Sendable {
-    case quicklinks, chatPresets, quickActions, favorites, fallbacks, aliases, hotKeys
+    case quicklinks, chatPresets, quickActions, favorites, fallbacks, settings, aliases, hiddenItems, hotKeys
 }
 
 struct FolderSyncItem: Codable, Equatable, Identifiable, Sendable {

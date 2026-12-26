@@ -191,12 +191,16 @@ final class HotKeyManager {
     }
 
     /// A deleted app takes its Settings row with it, so nothing else could ever clear its binding.
-    func removeAppBindings(where isUninstalled: (String) -> Bool) {
-        for bundleID in boundBundleIDs where isUninstalled(bundleID) {
+    /// Returns the apps whose bindings it cleared.
+    @discardableResult
+    func removeAppBindings(where isUninstalled: (String) -> Bool) -> [String] {
+        let removed = boundBundleIDs.filter(isUninstalled)
+        for bundleID in removed {
             let action = HotKeyAction.app(bundleID: bundleID)
             if recordingAction == action { recordingAction = nil }
             setBinding(nil, for: action)
         }
+        return removed
     }
 
     /// Covers a file deleted or renamed outside Tinycast, which no Settings row is left to clear.
@@ -421,13 +425,23 @@ final class HotKeyManager {
         candidateActions.first { candidate in
             guard candidate != action, !isExcluded(candidate), let other = self.binding(for: candidate)
             else { return false }
-            let holdsModifier =
-                dictationHoldToTalk
-                && (action == .dictation && binding.holdKey != nil
-                    || candidate == .dictation && other.holdKey != nil)
-            return binding.conflicts(with: other, holdsModifier: holdsModifier)
+            return conflicts(binding, for: action, with: other, for: candidate)
         }
     }
+
+    /// Whether two actions can't have these bindings together: a held dictation key rules out more.
+    func conflicts(
+        _ binding: HotKeyBinding, for action: HotKeyAction, with other: HotKeyBinding,
+        for otherAction: HotKeyAction
+    ) -> Bool {
+        let holdsModifier =
+            dictationHoldToTalk
+            && (action == .dictation && binding.holdKey != nil
+                || otherAction == .dictation && other.holdKey != nil)
+        return binding.conflicts(with: other, holdsModifier: holdsModifier)
+    }
+
+    var boundActions: [HotKeyAction] { candidateActions.filter { bindings[$0] != nil } }
 
     /// Every action that could hold a binding: the search space for conflicts and the map.
     private var candidateActions: [HotKeyAction] {
