@@ -128,6 +128,12 @@ final class LauncherSettingsFile {
         return issues + shortcuts.commit()
     }
 
+    /// Forgets what still waits for its app, so nothing the mirror left behind is applied after it stops.
+    func discardWaiting() {
+        for key in bundleRecords.keys { bundleRecords[key]?.waiting = [:] }
+        saveWaiting()
+    }
+
     // MARK: - Bindings
 
     private func catalogBinding(

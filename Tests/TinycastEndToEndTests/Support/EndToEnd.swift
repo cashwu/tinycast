@@ -42,6 +42,8 @@ enum EndToEnd {
     @MainActor
     static func run(
         _ launch: Launch, preferences: [String: String] = [:],
+        // Unlike `preferences`, which are launch arguments, the app can change these.
+        saved: (URL) -> [String: Any] = { _ in [:] },
         prepare: (URL) throws -> Void = { _ in },
         _ steps: @MainActor (Desktop) async throws -> Void
     ) async throws {
@@ -69,6 +71,7 @@ enum EndToEnd {
             let app = XCUIApplication()
             try #require(app.state == .notRunning)
             try #require(resetPreferences())
+            try #require(save(saved(home)))
             let previous = NSWorkspace.shared.frontmostApplication
             defer {
                 app.terminate()
@@ -99,6 +102,19 @@ enum EndToEnd {
             }
             try await steps(desktop)
         #endif
+    }
+
+    /// Stored preferences of the test app, to change while it isn't running; nil removes one.
+    static func save(_ preferences: [String: Any?]) -> Bool {
+        for (key, value) in preferences {
+            CFPreferencesSetAppValue(key as CFString, value as CFPropertyList?, bundleID as CFString)
+        }
+        return CFPreferencesAppSynchronize(bundleID as CFString)
+    }
+
+    static func savedPreference(_ key: String) -> Any? {
+        CFPreferencesAppSynchronize(bundleID as CFString)
+        return CFPreferencesCopyAppValue(key as CFString, bundleID as CFString)
     }
 
     #if SWIFT_PACKAGE

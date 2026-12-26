@@ -12,6 +12,7 @@ final class UninstallCoordinator {
     private let visibility: VisibilityStore
     private let ranking: LauncherRankingStore
     private let aliases: AliasStore
+    private let folderSync: FolderSyncCoordinator
     private let operation: UninstallOperation
     /// Dialog and message-HUD presentation only — never for state this type owns.
     private unowned let core: AppCore
@@ -27,6 +28,7 @@ final class UninstallCoordinator {
         visibility: VisibilityStore,
         ranking: LauncherRankingStore,
         aliases: AliasStore,
+        folderSync: FolderSyncCoordinator,
         operation: UninstallOperation,
         core: AppCore
     ) {
@@ -40,6 +42,7 @@ final class UninstallCoordinator {
         self.visibility = visibility
         self.ranking = ranking
         self.aliases = aliases
+        self.folderSync = folderSync
         self.operation = operation
         self.core = core
     }
@@ -107,5 +110,8 @@ final class UninstallCoordinator {
         visibility.removeItemKeys([app.preferenceKey])
         ranking.reset(itemKey: app.preferenceKey)
         aliases.removeKeys([app.preferenceKey])
+        if let bundleID = app.bundleID {
+            folderSync.appWasRemoved(bundleID, clearing: [.hotKeys, .aliases, .hiddenItems])
+        }
     }
 }

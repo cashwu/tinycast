@@ -160,6 +160,7 @@ final class AppCore {
         session: uninstall, palette: palette, paletteCoordinator: paletteCoordinator,
         appIndex: appIndex, runningApps: runningApps, hotKeys: hotKeys, favorites: favorites,
         visibility: visibility, ranking: launcherRanking, aliases: aliases,
+        folderSync: folderSyncCoordinator,
         operation: UninstallOperation(
             confirm: { [unowned self] title, message in
                 await self.confirm(
@@ -434,6 +435,7 @@ final class AppCore {
             dictationAudioDucker.recover()
             load()
             loadHotKeys()
+            retireSettingsFileForFolderSync()
             pinnedEmoji.onPersistenceFailure = { [weak self] in
                 self?.showMessage(String(localized: "Couldn't save Emoji & Symbols pins"), tone: .danger)
             }
@@ -536,7 +538,9 @@ final class AppCore {
             }
             appIndex.onScan = { [weak self] in
                 guard let self else { return }
-                hotKeys.removeAppBindings(where: appIndex.isUninstalled)
+                for bundleID in hotKeys.removeAppBindings(where: appIndex.isUninstalled) {
+                    folderSyncCoordinator.appWasRemoved(bundleID, clearing: [.hotKeys])
+                }
                 // After the first scan, so the file's apps and panes have entries to match.
                 if settings.settingsFileEnabled, settingsFile == nil {
                     startSettingsFile(importing: true)
@@ -889,7 +893,12 @@ final class AppCore {
             { _ = $0.automaticallyCheckForUpdates },
             reproject: { $0.updateCoordinator.applyAutomaticChecking() })
         track({ _ = $0.iCloudSyncEnabled }, reproject: { $0.cloudSyncCoordinator.applyEnabled() })
-        track({ _ = $0.folderSyncFolder }, reproject: { $0.folderSyncCoordinator.applyFolder() })
+        track(
+            { _ = $0.folderSyncFolder },
+            reproject: {
+                $0.retireSettingsFileForFolderSync()
+                $0.folderSyncCoordinator.applyFolder()
+            })
         track(
             {
                 _ = $0.windowManagementEnabled
@@ -1158,7 +1167,7 @@ final class AppCore {
 
     /// Mirrors settings into settings.json from now on; `importing` applies the file's own first.
     func startSettingsFile(importing: Bool) {
-        guard settingsFile == nil else { return }
+        guard settingsFile == nil, !folderSyncCoordinator.hasChosenFolder else { return }
         let file = SettingsFileRepository(
             fileURL: AppPaths.settingsFile(), bindings: settingsBindings.bindings,
             commit: settingsBindings.commit)

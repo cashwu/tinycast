@@ -20,30 +20,34 @@
   - 驗收：R23～R30；E51～E64、E67～E71、E73～E82，包含衝突的 HUD 與列表。E51 只看設定值，套用後的畫面由 T4 檢查
   - 驗證層級：整合測試，新增案例。沿用多台 Mac 共用真實暫存資料夾的做法，使用真實的 store 與 `SettingsFileSchema` 的 bindings；正向至少 E51、E58，負向至少 E60、E62、E78、E80
 
-- [ ] **T2** 接上 app，並停用鏡像
-  - 狀態：待實作；必要
+- [x] **T2** 接上 app，並停用鏡像
+  - 狀態：已完成（2026-12-26）；必要。端對端測試在 M2 執行，6 個案例全部通過。沒有執行過的三處併入 T3 的實機檢查
   - 範圍：
-    - [ ] `AppCore+FolderSync.swift` 建立來源、開啟新範圍，傳入 app 的位置與視窗管理的 store
-    - [ ] 依 R31 關閉鏡像、丟棄等待清單
-    - [ ] `AppCore` 掃描後與 `UninstallCoordinator` 解除安裝後呼叫 `appWasRemoved`（R28）
-    - [ ] 端對端測試的 `EndToEnd.run` 加入「儲存的偏好設定」參數，在 `resetPreferences()` 之後、啟動之前寫入
-    - [ ] 同步原設計：同步內容表、「不做」的偏好設定、R8、R17、R19 的順序與 E30
+    - [x] `AppCore+FolderSync.swift` 建立來源、開啟新範圍，傳入 app 的位置與視窗管理的 store
+    - [x] 依 R31 關閉鏡像、丟棄等待清單
+    - [x] `AppCore` 掃描後與 `UninstallCoordinator` 解除安裝後呼叫 `appWasRemoved`（R28）
+    - [x] 端對端測試的 `EndToEnd.run` 加入「儲存的偏好設定」參數，在 `resetPreferences()` 之後、啟動之前寫入
+    - [x] 同步原設計：同步內容表、「不做」的偏好設定、R8、R17、R19 的順序與 E30
   - 介面變更：設計文件表格中的 `AppCore+FolderSync.swift`、`AppCore`、`UninstallCoordinator`、`LauncherSettingsFile`
   - 依賴：T1
   - 驗收：R31；E65、E66 的鏡像部分、E72；掃描與解除安裝這兩處的清除，都會通知 `FolderSyncCoordinator`
-  - 驗證層級：端對端測試，在 `SettingsTests` 旁新增案例：正向是選好資料夾後改變設定，同步資料夾的檔案出現該設定；負向是 E65，同時檢查設定值與 `settings.json` 的 bytes，並先確認同步資料夾中出現檔案，否則偏好設定沒被讀到時也會通過。執行前先取得使用者同意。E65 用儲存的偏好設定，不用啟動參數，因為啟動參數會一直蓋過儲存的值。E72 用整合測試，以真實的 `LauncherSettingsFile` 驗證。`removeAppBindings` 回傳清除的 app 用單元測試；兩處通知若無法自動測試，由 review 逐一確認並寫入回報
+  - 驗證層級：端對端測試，在 `SettingsTests` 旁新增案例：正向是選好資料夾後改變設定，同步資料夾的檔案出現該設定，並在關閉「系統設定」類別時檢查面板的別名仍會同步；設定在 app 結束期間寫入偏好設定，因為設定視窗是另一個程序，測試不操作它；負向是 E65，同時檢查設定值與 `settings.json` 的 bytes，並先確認同步資料夾中出現檔案，否則偏好設定沒被讀到時也會通過。執行前先取得使用者同意。E65 用儲存的偏好設定，不用啟動參數，因為啟動參數會一直蓋過儲存的值。E72 用整合測試，以真實的 `LauncherSettingsFile` 驗證。`removeAppBindings` 回傳清除的 app 用單元測試；兩處通知若無法自動測試，由 review 逐一確認並寫入回報
 
 - [ ] **T3** 整理備份頁
-  - 狀態：受 T2 阻擋；必要
+  - 狀態：待實作；必要
   - 範圍：
     - [ ] 隱藏 Not Included，Settings File 只在鏡像開著時顯示，調整區段順序，更新 Folder Sync 的說明
     - [ ] 更新設定搜尋與繁體中文翻譯
     - [ ] 更新 `AGENTS.md`：說明隱藏的入口與原因；「設定項目」的約束補上「加入 `settings.json` 的設定也會同步到其他 Mac」。修改約束前先取得使用者同意
     - [ ] 更新 `tdd.md` §7 對 `~/.config/tinycast` 的備份說明
+    - [ ] 實機檢查 T2 中只經過 review、沒有執行過的三處：
+      - 執行中才選資料夾：鏡像關閉，`settings.json` 之後不再改變
+      - 第一次 app 掃描完成前停止同步：鏡像不會重新啟動，`settings.json` 沒有被套用
+      - 兩處 `appWasRemoved`：掃描發現 app 已移除，以及用 Tinycast 解除安裝 app 後，同步資料夾中該 app 的項目都沒有變成刪除記號
   - 介面變更：設計文件表格中的 `BackupSettingsView`、`SettingsSearchCatalog`、`FolderSyncSection`
   - 依賴：T2。原因：說明文字要在功能真的可用之後才改
   - 驗收：設計文件「介面」一節、E66 的區段顯示與「待驗證」一節；搜尋找不到兩個隱藏的區段，找得到 Folder Sync；兩個 Node 檢查腳本通過
-  - 驗證層級：單元測試（設定搜尋），新增案例；實機檢查 `Tinycast Dev` 的備份頁與解除安裝 app，執行前先取得使用者同意
+  - 驗證層級：單元測試（設定搜尋），新增案例；實機檢查 `Tinycast Dev` 的備份頁、解除安裝 app 與上述三處，執行前先取得使用者同意
 
 - [ ] **T4** 兩台 Mac 實機驗收
   - 狀態：受 T3 阻擋；必要，需要使用者配合

@@ -192,7 +192,6 @@ final class HotKeyManager {
 
     /// A deleted app takes its Settings row with it, so nothing else could ever clear its binding.
     /// Returns the apps whose bindings it cleared.
-    @discardableResult
     func removeAppBindings(where isUninstalled: (String) -> Bool) -> [String] {
         let removed = boundBundleIDs.filter(isUninstalled)
         for bundleID in removed {

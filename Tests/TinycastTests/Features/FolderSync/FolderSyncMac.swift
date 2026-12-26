@@ -335,13 +335,20 @@ final class FolderSyncMac {
         return (watched, hotKeySource)
     }
 
+    /// The mirror's launcher records, with those a mirror from before left waiting.
+    func makeLauncherFile() -> LauncherSettingsFile { makeLauncherFile(HotKeySettingsFile(hotKeys: hotKeys)) }
+
+    private func makeLauncherFile(_ shortcuts: HotKeySettingsFile) -> LauncherSettingsFile {
+        LauncherSettingsFile(
+            installedEntries: { [index] in index.entries }, aliases: aliases, visibility: visibility,
+            shortcuts: shortcuts, defaults: preferences.defaults)
+    }
+
     /// The shipped bindings, over this Mac's own stores.
     private func makeBindings() -> SettingsBindingSet {
         let defaults = preferences.defaults
         let shortcuts = HotKeySettingsFile(hotKeys: hotKeys)
-        let launcher = LauncherSettingsFile(
-            installedEntries: { [index] in index.entries }, aliases: aliases, visibility: visibility,
-            shortcuts: shortcuts, defaults: defaults)
+        let launcher = makeLauncherFile(shortcuts)
         let bindings = SettingsFileSchema.bindings(
             settings: settings, ai: AISettingsStore(defaults: defaults),
             quickActions: QuickActionSettingsStore(defaults: defaults), shortcuts: shortcuts,
