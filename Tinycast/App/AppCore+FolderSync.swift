@@ -54,6 +54,6 @@ extension FolderSyncOwners.SettingsItems {
             layouts: layouts, rooms: rooms, sizes: sizes,
             // Every scanned entry: one whose launcher category is off is still on this Mac.
             installedEntries: { [appIndex] in appIndex.apps },
-            locateApp: { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) })
+            locateApps: { NSWorkspace.shared.urlsForApplications(withBundleIdentifier: $0) })
     }
 }

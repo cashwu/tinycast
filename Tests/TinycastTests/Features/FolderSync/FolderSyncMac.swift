@@ -84,7 +84,7 @@ final class FolderSyncMac {
     private(set) var sizes: CustomWindowSizeStore
     /// What the launcher lists, and where LaunchServices finds an app: real places that can be gone.
     let index = Index()
-    var launchServices: [String: URL] = [:]
+    var launchServices: [String: [URL]] = [:]
     private(set) var hotKeySource: HotKeySyncSource?
     private(set) var session: FolderSyncSession?
     private(set) var settings: AppSettings
@@ -301,7 +301,7 @@ final class FolderSyncMac {
                 ? FolderSyncOwners.SettingsItems(
                     layouts: layouts, rooms: rooms, sizes: sizes,
                     installedEntries: { [index] in index.entries },
-                    locateApp: { [weak self] in self?.launchServices[$0] })
+                    locateApps: { [weak self] in self?.launchServices[$0] ?? [] })
                 : nil)
         let lists = LauncherListSyncSource(
             favorites: favorites, fallbacks: fallbacks,
@@ -376,7 +376,7 @@ final class FolderSyncMac {
     func install(_ bundleID: String) throws {
         let url = place(of: bundleID)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        launchServices[bundleID] = url
+        launchServices[bundleID] = [url]
         list(bundleID, at: url, kind: .application)
     }
 
@@ -391,11 +391,29 @@ final class FolderSyncMac {
         try FileManager.default.removeItem(at: place(of: bundleID))
     }
 
+    /// Moves an app to `folder` in the scratch directory, where only LaunchServices finds it.
+    func move(_ bundleID: String, to folder: String) throws {
+        let folder = scratch.url.appending(path: folder, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: "\(bundleID).app", directoryHint: .isDirectory)
+        try FileManager.default.moveItem(at: place(of: bundleID), to: url)
+        launchServices[bundleID] = [url]
+    }
+
+    /// Takes an app that `move` put in `folder` back to its place.
+    func putBack(_ bundleID: String, from folder: String) throws {
+        let url = place(of: bundleID)
+        try FileManager.default.moveItem(
+            at: scratch.url.appending(path: "\(folder)/\(bundleID).app"), to: url)
+        launchServices[bundleID] = [url]
+        list(bundleID, at: url, kind: .application)
+    }
+
     /// What the app does once a scan is done: apps that are gone lose their hotkeys.
     func scan() {
         func isThere(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
         index.entries.removeAll { $0.kind == .application && !isThere($0.url) }
-        launchServices = launchServices.filter { isThere($0.value) }
+        launchServices = launchServices.mapValues { $0.filter(isThere) }.filter { !$0.value.isEmpty }
         for bundleID in hotKeys.removeAppBindings(where: { launchServices[$0] == nil }) {
             appWasRemoved(bundleID, clearing: [.hotKeys])
         }

@@ -39,11 +39,18 @@ struct FolderSyncSection: View {
                     SettingsRowTitle(.backupFolderSync, "Folder Sync")
                     Text(
                         """
-                        Keeps quicklinks and custom quick actions with their aliases and shortcuts, AI \
-                        commands, favorites and fallbacks the same on your Macs. Another app has to sync \
-                        the folder, and the files in it aren't encrypted.
+                        Keeps your settings, quicklinks, aliases, shortcuts and more the same on your Macs. \
+                        Another app has to sync the folder, and the files in it aren't encrypted.
                         """)
                 }
+                Label(
+                    """
+                    If the folder already has settings from another Mac, this Mac uses them instead of its \
+                    own, and older clipboard history and AI chats may be deleted.
+                    """,
+                    systemImage: "info.circle"
+                )
+                .foregroundStyle(.secondary)
                 if let refusal { warning(refusal) }
             }
         } header: {

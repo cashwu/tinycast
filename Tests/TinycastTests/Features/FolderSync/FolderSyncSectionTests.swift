@@ -109,7 +109,9 @@ extension FolderSyncSuite {
 
         // MARK: Search
 
-        @Test("Settings search finds the section", arguments: ["Folder Sync", "synology", "other macs"])
+        @Test(
+            "Settings search finds the section",
+            arguments: ["Folder Sync", "synology", "other macs", "settings", "preferences", "sync settings"])
         func searchFindsTheSection(_ query: String) {
             #expect(SettingsSearchCatalog.results(for: query).contains { $0.anchor == .backupFolderSync })
         }

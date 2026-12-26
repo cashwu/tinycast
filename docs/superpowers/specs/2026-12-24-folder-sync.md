@@ -136,7 +136,7 @@
 
 ## 介面
 
-設定的「備份」頁，在 Settings File 區段後面加一個 Folder Sync 區段：
+設定的「備份」頁有一個 Folder Sync 區段，位置與說明文字見[偏好設定的設計](2026-12-26-folder-sync-settings.md#介面)：
 
 - 沒有設定時：說明要同步的內容、檔案未加密，以及「Choose Folder…」按鈕。
 - 已設定時：路徑、狀態，以及「Change…」與「Stop Syncing」按鈕。

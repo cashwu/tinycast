@@ -65,8 +65,8 @@ struct FolderSyncOwners {
         let sizes: CustomWindowSizeStore
         /// The launcher's index, observable.
         let installedEntries: () -> [AppEntry]
-        /// Where LaunchServices has an app, by bundle ID; it may name a place that is gone.
-        let locateApp: (String) -> URL?
+        /// Every place LaunchServices has an app, by bundle ID; it may name ones that are gone.
+        let locateApps: (String) -> [URL]
     }
 
     /// Which apps and panes were found, by bundle ID, since the last refresh.
@@ -177,13 +177,21 @@ struct FolderSyncOwners {
         return isHere
     }
 
-    /// The index and LaunchServices can both go on naming an app that is no longer there.
+    /// The index and LaunchServices can both go on naming an app that is no longer there. Right after an
+    /// uninstall, LaunchServices can also name its place in the Trash.
     private func findApp(_ bundleID: String) -> Bool {
         guard let settingsItems else { return false }
-        func isThere(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+        func isThere(_ url: URL) -> Bool {
+            !Self.isInTrash(url) && FileManager.default.fileExists(atPath: url.path)
+        }
         return settingsItems.installedEntries().contains {
             $0.kind == .application && $0.bundleID == bundleID && isThere($0.url)
-        } || settingsItems.locateApp(bundleID).map(isThere) == true
+        } || settingsItems.locateApps(bundleID).contains(where: isThere)
+    }
+
+    /// By name, as asking the system would need access to the Trash. Other disks have a `.Trashes`.
+    private static func isInTrash(_ url: URL) -> Bool {
+        url.pathComponents.dropLast().contains { $0 == ".Trash" || $0 == ".Trashes" }
     }
 
     private func findPane(_ bundleID: String) -> Bool {

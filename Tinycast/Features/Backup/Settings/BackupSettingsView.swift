@@ -4,6 +4,11 @@ import SwiftUI
 struct BackupSettingsView: View {
     /// Off in this fork, which never imports from Raycast. Kept so upstream merges stay clean.
     private static let offersRaycastImport = false
+    /// Off in this fork, which leaves the page to sync, export and import.
+    private static let offersExclusions = false
+
+    /// This fork syncs settings through a folder, so the mirror's switch stays only until it is off.
+    static func offersSettingsFile(_ settings: AppSettings) -> Bool { settings.settingsFileEnabled }
 
     @Environment(AppCore.self) private var core
     @Environment(SettingsNavigationState.self) private var navigation
@@ -68,6 +73,8 @@ struct BackupSettingsView: View {
                     SettingsSectionHeader(.backupReport)
                 }
             }
+            FolderSyncSection()
+
             Section {
                 LabeledContent {
                     if exporting {
@@ -85,14 +92,16 @@ struct BackupSettingsView: View {
                 SettingsSectionHeader(.backupExport)
             }
 
-            Section {
-                ForEach(BackupExclusion.allCases, id: \.self) { exclusion in
-                    SettingsInfoRow(
-                        title: exclusion.title, symbol: exclusion.symbol, tint: exclusion.tint,
-                        detail: exclusion.detail)
+            if Self.offersExclusions {
+                Section {
+                    ForEach(BackupExclusion.allCases, id: \.self) { exclusion in
+                        SettingsInfoRow(
+                            title: exclusion.title, symbol: exclusion.symbol, tint: exclusion.tint,
+                            detail: exclusion.detail)
+                    }
+                } header: {
+                    SettingsSectionHeader(.backupNotIncluded)
                 }
-            } header: {
-                SettingsSectionHeader(.backupNotIncluded)
             }
 
             Section {
@@ -162,24 +171,24 @@ struct BackupSettingsView: View {
                 }
             }
 
-            Section {
-                Toggle(isOn: settingsFileSync) {
-                    SettingsRowTitle(.backupSettingsFile, "Sync settings file")
-                    Text(BackupActions.settingsFilePath)
-                }
-                if core.settings.settingsFileEnabled {
-                    LabeledContent {
-                        Button("Show in Finder", action: BackupActions.revealSettingsFile)
-                    } label: {
-                        Text("Settings changed here are written to the file, and edits to it apply here.")
-                            .foregroundStyle(.secondary)
+            if Self.offersSettingsFile(core.settings) {
+                Section {
+                    Toggle(isOn: settingsFileSync) {
+                        SettingsRowTitle(.backupSettingsFile, "Sync settings file")
+                        Text(BackupActions.settingsFilePath)
                     }
+                    if core.settings.settingsFileEnabled {
+                        LabeledContent {
+                            Button("Show in Finder", action: BackupActions.revealSettingsFile)
+                        } label: {
+                            Text("Settings changed here are written to the file, and edits to it apply here.")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                } header: {
+                    SettingsSectionHeader(.backupSettingsFile)
                 }
-            } header: {
-                SettingsSectionHeader(.backupSettingsFile)
             }
-
-            FolderSyncSection()
         }
         .formStyle(.grouped)
         .settingsScrollTarget(.backup)

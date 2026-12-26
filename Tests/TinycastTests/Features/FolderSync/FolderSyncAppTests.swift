@@ -68,6 +68,56 @@ extension FolderSyncSuite {
             expect(macs.b, alias: nil, digit: nil, isHidden: false)
         }
 
+        @Test(
+            "E83: an app in the Trash is gone, though LaunchServices finds it there",
+            arguments: [".Trash", "Volumes/Disk/.Trashes/501"], [true, false])
+        func anAppInTheTrashIsGone(trash: String, isScanned: Bool) async throws {
+            let macs = try await withApp()
+            macs.at(10)
+            try macs.b.move(app, to: trash)
+            macs.b.clearReferences(to: app)
+            if isScanned { macs.b.index.entries = [] }
+            try await macs.settle()
+            for mac in [macs.a, macs.c] { expect(mac, alias: "x", digit: 1, isHidden: true) }
+            expect(macs.b, alias: nil, digit: nil, isHidden: false)
+
+            macs.at(11)
+            try macs.b.putBack(app, from: trash)
+            try await macs.settle()
+            for mac in macs.all { expect(mac, alias: "x", digit: 1, isHidden: true) }
+        }
+
+        @Test(
+            "E83: an app in a folder only named like the Trash is still here",
+            arguments: ["Trash", ".Trash-old", "My.Trash", ".Trashes.app"])
+        func anAppInAFolderNamedLikeTheTrashIsStillHere(folder: String) async throws {
+            let macs = try await withApp()
+            macs.at(10)
+            try macs.b.move(app, to: folder)
+            macs.b.index.entries = []
+            macs.b.aliases.setAlias("", for: app)
+            try await macs.settle()
+            for mac in macs.all { expect(mac, alias: nil, digit: 1, isHidden: true) }
+        }
+
+        @Test(
+            "E83: another copy still counts, wherever it is listed", arguments: [true, false], [true, false])
+        func anotherCopyStillCounts(isIndexed: Bool, isFirstInTrash: Bool) async throws {
+            let macs = try await withApp()
+            macs.at(10)
+            try macs.b.move(app, to: isFirstInTrash ? ".Trash" : "Elsewhere")
+            let old = try #require(macs.b.launchServices[app]?.first)
+            if !isFirstInTrash { try FileManager.default.removeItem(at: old) }
+            macs.b.index.entries = []
+            try macs.b.install(app)
+            let copy = try #require(macs.b.launchServices[app]?.first)
+            macs.b.launchServices[app] = isIndexed ? [old] : [old, copy]
+            if !isIndexed { macs.b.index.entries = [] }
+            macs.b.aliases.setAlias("", for: app)
+            try await macs.settle()
+            for mac in macs.all { expect(mac, alias: nil, digit: 1, isHidden: true) }
+        }
+
         @Test("R28: a settings pane the launcher doesn't list counts as gone, and returns with everything")
         func aPaneThatIsNotListedCountsAsGone() async throws {
             let pane = "com.example.pane"

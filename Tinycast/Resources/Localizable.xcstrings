@@ -12313,6 +12313,16 @@
         }
       }
     },
+    "If the folder already has settings from another Mac, this Mac uses them instead of its own, and older clipboard history and AI chats may be deleted." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果資料夾中已有其他 Mac 的設定，這台 Mac 會改用那些設定，較舊的剪貼簿歷史記錄和 AI 聊天可能因此被刪除。"
+          }
+        }
+      }
+    },
     "If this is a shell alias or function, turn on Load Shell Environment for this command." : {
       "localizations" : {
         "zh-Hant" : {
@@ -13431,12 +13441,12 @@
         }
       }
     },
-    "Keeps quicklinks and custom quick actions with their aliases and shortcuts, AI commands, favorites and fallbacks the same on your Macs. Another app has to sync the folder, and the files in it aren't encrypted." : {
+    "Keeps your settings, quicklinks, aliases, shortcuts and more the same on your Macs. Another app has to sync the folder, and the files in it aren't encrypted." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "讓快速連結和自訂快速動作（及其別名和快速鍵）、AI 指令、喜好項目和備用動作在你的多台 Mac 上保持一致。資料夾需由其他 App 同步，其中的檔案未加密。"
+            "value" : "讓設定、快速連結、別名和快速鍵等內容在你的多台 Mac 上保持一致。資料夾需由其他 App 同步，其中的檔案未加密。"
           }
         }
       }

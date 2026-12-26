@@ -692,20 +692,17 @@ enum SettingsSearchCatalog {
             pane: .backup,
             keywords: ["export", "import", "restore", "migrate"]),
         .init(
+            .backupFolderSync, "Folder Sync",
+            keywords: [
+                "synced folder", "other macs", "synology", "dropbox", "settings", "preferences", "quicklinks",
+                "ai commands"
+            ]),
+        .init(
             .backupExport, "Export Backup",
             keywords: ["save", "tinycast file", "archive"]),
         .init(
-            group: .backupNotIncluded, "Not Included",
-            keywords: ["excluded", "chats", "passwords", "api keys"]),
-        .init(
             .backupImport, "Backup File",
-            keywords: ["restore", "choose", "tinycast file"]),
-        .init(
-            .backupSettingsFile, "Sync settings file",
-            keywords: ["settings.json", "config", "json", "dotfiles", ".config", "edit"]),
-        .init(
-            .backupFolderSync, "Folder Sync",
-            keywords: ["synced folder", "other macs", "synology", "dropbox", "quicklinks", "ai commands"])
+            keywords: ["restore", "choose", "tinycast file"])
     ]
 
     private static let about: [SettingsSearchEntry] = [
